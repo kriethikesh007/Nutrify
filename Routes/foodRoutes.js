@@ -6,6 +6,6 @@ const { user_middleware, admin_middleware } = require("../Middleware/authMiddlew
 
 router.get("/foods", user_middleware, get_Food);
 router.get("/foods/:name", user_middleware, search_Food);
-router.get("/add_food", user_middleware, admin_middleware, add_Food);
+router.post("/add_food", user_middleware, admin_middleware, add_Food);
 
 module.exports = router;

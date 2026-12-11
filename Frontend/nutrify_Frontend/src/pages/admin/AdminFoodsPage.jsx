@@ -77,7 +77,6 @@ function AdminFoodsPage() {
     <div>
       <div className="page-head">
         <div>
-          <span className="page-head__eyebrow">Admin Console</span>
           <h1 className="page-head__title">Food Management</h1>
           <p className="page-head__subtitle">
             Manage the Nutrify food database ({foods.length} items). Create new foods via <code>POST /add_food</code>.

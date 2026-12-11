@@ -1,53 +1,54 @@
-.auth-card--wide {
-  max-width: 492px;
+.tp-reg-step-pill {
+  display: inline-block;
+  margin-bottom: 10px;
+  padding: 4px 11px;
+  border: 2px solid var(--tp-ink);
+  border-radius: var(--radius-pill);
+  background: var(--tp-mango);
+  color: var(--tp-ink);
+  font-size: 0.78rem;
+  font-weight: 800;
 }
 
-.register-grid {
+.tp-reg-grid {
   display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 12px;
 }
 
-.register-grid--name-age {
-  grid-template-columns: 1fr 104px;
-}
-
-.register-grid--three {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.register-select {
+.tp-reg-select {
   cursor: pointer;
   appearance: auto;
 }
 
-.register-bmi-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 13px;
-  border-radius: 11px;
-  background: var(--color-lime-soft);
-  border: 1px solid rgba(36, 76, 58, 0.14);
-  font-size: 0.81rem;
-  color: var(--color-deep);
-}
-
-.register-bmi-pill strong {
-  font-family: var(--font-mono);
+.tp-reg-bmi {
+  padding: 10px 14px;
+  border: 2px solid var(--tp-ink);
+  border-radius: var(--radius-md);
+  background: var(--tp-lassi);
+  color: var(--tp-ink);
+  font-size: 0.85rem;
   font-weight: 700;
 }
 
-.register-bmi-pill__dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--color-primary);
-  flex-shrink: 0;
+.tp-reg-bmi strong {
+  font-family: var(--font-display);
+  font-weight: 400;
 }
 
-@media (max-width: 560px) {
-  .register-grid--name-age,
-  .register-grid--three {
+.tp-reg-actions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+}
+
+.tp-reg-submit {
+  width: 100%;
+  height: 46px;
+}
+
+@media (max-width: 480px) {
+  .tp-reg-grid {
     grid-template-columns: 1fr;
   }
 }

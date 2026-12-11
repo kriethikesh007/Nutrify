@@ -98,16 +98,28 @@ function AppLayout({ children }) {
             )}
           </NavLink>
 
-          <button
-            type="button"
-            className="tp-rail__collapse"
-            onClick={toggleRail}
-            aria-label={railCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            aria-expanded={!railCollapsed}
-            title={railCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          >
-            {railCollapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
-          </button>
+          <div className="tp-rail__controls">
+            <button
+              type="button"
+              className="tp-rail__icon-btn tp-rail__icon-btn--mango"
+              onClick={toggleTheme}
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to Jamun dark mode'}
+              title={isDark ? 'Light mode' : 'Jamun dark mode'}
+            >
+              {isDark ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+            </button>
+
+            <button
+              type="button"
+              className="tp-rail__collapse"
+              onClick={toggleRail}
+              aria-label={railCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-expanded={!railCollapsed}
+              title={railCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            >
+              {railCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+            </button>
+          </div>
         </div>
 
         <nav className="tp-rail__nav">
@@ -198,38 +210,26 @@ function AppLayout({ children }) {
         </nav>
 
         <div className="tp-rail__footer">
-          <button
-            type="button"
-            className="tp-rail__theme-btn"
-            onClick={toggleTheme}
-            aria-label={isDark ? 'Switch to light mode' : 'Switch to Jamun dark mode'}
-            title={isDark ? 'Light mode' : 'Jamun dark mode'}
-          >
-            {isDark ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
-            {!railCollapsed && <span>{isDark ? 'Light mode' : 'Jamun dark'}</span>}
-          </button>
-
-          {!railCollapsed && (
-            <div className="tp-rail__user">
-              <div className="tp-rail__avatar" aria-hidden="true">
-                {avatarInitial}
-              </div>
+          <div className="tp-rail__user">
+            <div className="tp-rail__avatar" aria-hidden="true">
+              {avatarInitial}
+            </div>
+            {!railCollapsed && (
               <div className="tp-rail__user-info">
                 <span className="tp-rail__user-email">{user?.email || 'Member'}</span>
                 <span className="tp-rail__user-role">{user?.role || 'user'}</span>
               </div>
-            </div>
-          )}
-
-          <button
-            type="button"
-            className="tp-rail__logout"
-            onClick={handleLogout}
-            title="Log out"
-          >
-            <LogOut size={16} aria-hidden="true" />
-            {!railCollapsed && <span>Log out</span>}
-          </button>
+            )}
+            <button
+              type="button"
+              className="tp-rail__logout-icon"
+              onClick={handleLogout}
+              aria-label="Log out"
+              title="Log out"
+            >
+              <LogOut size={15} aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </aside>
 

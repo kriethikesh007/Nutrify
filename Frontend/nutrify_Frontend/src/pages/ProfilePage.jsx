@@ -1,25 +1,37 @@
-import { useEffect, useState } from 'react';
-import { Shield, UserCheck, Info } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { CalendarDays, LogOut, Shield, UserCheck, Utensils } from 'lucide-react';
+import CountUpNumber from '../components/CountUpNumber';
 import { useAuth } from '../context/AuthContext';
 import { getAllUsers } from '../services/authService';
+import { getMyTracks } from '../services/trackService';
 import './AppPages.css';
 
 function ProfilePage() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [adminUserRecord, setAdminUserRecord] = useState(null);
-  const [isLoading, setIsLoading] = useState(user?.role === 'admin');
+  const [tracks, setTracks] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    if (user?.role !== 'admin') return;
+    if (!user?.id) return;
     let active = true;
 
-    getAllUsers()
-      .then((users) => {
+    const tasks = [getMyTracks(user.id).catch(() => [])];
+    if (user.role === 'admin') {
+      tasks.push(getAllUsers().catch(() => []));
+    }
+
+    Promise.all(tasks)
+      .then(([trackList, usersList]) => {
         if (!active) return;
-        const match = users.find((u) => u._id === user.id || u.email === user.email);
-        if (match) setAdminUserRecord(match);
+        setTracks(Array.isArray(trackList) ? trackList : []);
+        if (Array.isArray(usersList)) {
+          const match = usersList.find((u) => u._id === user.id || u.email === user.email);
+          if (match) setAdminUserRecord(match);
+        }
       })
-      .catch(() => {})
       .finally(() => {
         if (active) setIsLoading(false);
       });
@@ -29,22 +41,52 @@ function ProfilePage() {
     };
   }, [user?.id, user?.email, user?.role]);
 
+  const daysTracked = useMemo(() => {
+    const uniqueDates = new Set(tracks.map((t) => t.date).filter(Boolean));
+    return uniqueDates.size;
+  }, [tracks]);
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
+
+  const avatarInitial = (
+    adminUserRecord?.name?.[0] ||
+    user?.email?.[0] ||
+    'N'
+  ).toUpperCase();
+
   return (
     <div>
       <div className="page-head">
         <div>
-          <span className="page-head__eyebrow">Account</span>
-          <h1 className="page-head__title">Profile &amp; Session</h1>
+          <h1 className="page-head__title">Your stats</h1>
           <p className="page-head__subtitle">
-            Account details decoded from your authenticated Nutrify session.
+            Your Nutrify activity and account details.
           </p>
         </div>
+
+        <button
+          type="button"
+          className="tp-btn tp-btn--chilli"
+          onClick={handleLogout}
+        >
+          <LogOut size={16} aria-hidden="true" />
+          <span>Log out</span>
+        </button>
       </div>
 
-      <div className="profile-grid">
-        <section className="panel">
-          <div className="panel__head">
-            <h2 className="panel__title">Session Identity</h2>
+      <section className="panel tp-profile-hero" aria-label="Your stats">
+        <div className="tp-profile-identity">
+          <div className="tp-profile-avatar" aria-hidden="true">
+            {avatarInitial}
+          </div>
+          <div className="tp-profile-identity__meta">
+            <h2 className="tp-profile-name">
+              {adminUserRecord?.name || user?.email?.split('@')[0] || 'Member'}
+            </h2>
+            <p className="tp-profile-email">{user?.email || '—'}</p>
             <span className="macro-chip">
               {user?.role === 'admin' ? (
                 <>
@@ -57,65 +99,47 @@ function ProfilePage() {
               )}
             </span>
           </div>
+        </div>
 
-          <div className="profile-list">
-            <div className="profile-row">
-              <span>Email Address</span>
-              <strong>{user?.email || '—'}</strong>
+        <div className="tp-profile-kpis">
+          <div className="stat-card stat-card--accent">
+            <div className="stat-card__head">
+              <span className="stat-card__label">Meals logged</span>
+              <Utensils size={16} aria-hidden="true" />
             </div>
-            <div className="profile-row">
-              <span>Account Role</span>
-              <strong style={{ textTransform: 'capitalize' }}>{user?.role || 'user'}</strong>
-            </div>
-            <div className="profile-row">
-              <span>User ID</span>
-              <code>{user?.id || '—'}</code>
-            </div>
-
-            {isLoading && (
-              <div className="profile-row">
-                <span>Loading extended profile...</span>
-              </div>
-            )}
-
-            {adminUserRecord && (
-              <>
-                <div className="profile-row">
-                  <span>Full Name</span>
-                  <strong>{adminUserRecord.name}</strong>
-                </div>
-                <div className="profile-row">
-                  <span>Age</span>
-                  <strong>{adminUserRecord.age} years</strong>
-                </div>
-                <div className="profile-row">
-                  <span>Height</span>
-                  <strong>{adminUserRecord.height} cm</strong>
-                </div>
-                <div className="profile-row">
-                  <span>Weight</span>
-                  <strong>{adminUserRecord.weight} kg</strong>
-                </div>
-              </>
-            )}
+            <strong className="stat-card__value">
+              {isLoading ? '—' : <CountUpNumber value={tracks.length} />}
+            </strong>
           </div>
-        </section>
 
-        <section className="panel">
-          <div className="panel__head">
-            <h2 className="panel__title">Backend Profile Support</h2>
-            <Info size={18} color="#556159" aria-hidden="true" />
+          <div className="stat-card">
+            <div className="stat-card__head">
+              <span className="stat-card__label">Days tracked</span>
+              <CalendarDays size={16} className="stat-card__icon" aria-hidden="true" />
+            </div>
+            <strong className="stat-card__value">
+              {isLoading ? '—' : <CountUpNumber value={daysTracked} />}
+            </strong>
           </div>
-          <p className="profile-note">
-            Your Nutrify backend stores <strong>name, age, email, height, weight, and role</strong> during
-            registration, and issues a JWT containing <strong>id, role, and email</strong> on sign-in.
-          </p>
-          <p className="profile-note">
-            A dedicated non-admin <code>GET /me</code> or profile-update endpoint is not currently exposed by the backend,
-            so profile editing is intentionally disabled to stay 100% aligned with the existing API.
-          </p>
-        </section>
-      </div>
+        </div>
+
+        {adminUserRecord && (
+          <div className="tp-profile-vitals" aria-label="Physical baseline">
+            <div className="profile-row">
+              <span>Age</span>
+              <strong>{adminUserRecord.age} years</strong>
+            </div>
+            <div className="profile-row">
+              <span>Height</span>
+              <strong>{adminUserRecord.height} cm</strong>
+            </div>
+            <div className="profile-row">
+              <span>Weight</span>
+              <strong>{adminUserRecord.weight} kg</strong>
+            </div>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

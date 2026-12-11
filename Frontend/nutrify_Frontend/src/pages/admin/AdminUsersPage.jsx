@@ -72,7 +72,6 @@ function AdminUsersPage() {
     <div>
       <div className="page-head">
         <div>
-          <span className="page-head__eyebrow">Admin Console</span>
           <h1 className="page-head__title">User Management</h1>
           <p className="page-head__subtitle">
             Search, filter, and inspect registered Nutrify accounts ({users.length} total).

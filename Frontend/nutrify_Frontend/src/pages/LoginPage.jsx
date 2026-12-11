@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Eye, EyeOff, Lock, Mail, Moon, Sun } from 'lucide-react';
 import LoginVisual from '../components/LoginVisual';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { loginUser } from '../services/authService';
 import './LoginPage.css';
 
@@ -24,108 +26,37 @@ function validateCredentials({ email, password }) {
   return errors;
 }
 
-function MailIcon() {
-  return (
-    <svg
-      width="17"
-      height="17"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.9"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="2" y="4" width="20" height="16" rx="3" />
-      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-    </svg>
-  );
-}
-
-function LockIcon() {
-  return (
-    <svg
-      width="17"
-      height="17"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.9"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="3" y="11" width="18" height="11" rx="2" />
-      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-    </svg>
-  );
-}
-
-function EyeIcon({ visible }) {
-  if (visible) {
-    return (
-      <svg
-        width="17"
-        height="17"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.9"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-        <circle cx="12" cy="12" r="3" />
-      </svg>
-    );
-  }
-
-  return (
-    <svg
-      width="17"
-      height="17"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.9"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
-      <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
-      <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
-      <line x1="2" y1="2" x2="22" y2="22" />
-    </svg>
-  );
-}
-
 function LoginPage() {
   const navigate = useNavigate();
   const { setSessionToken } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
+  const navTimerRef = useRef(null);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [focusField, setFocusField] = useState(null);
+  const [spinSuccess, setSpinSuccess] = useState(false);
+  const [shakeKey, setShakeKey] = useState(0);
   const [fieldErrors, setFieldErrors] = useState({});
   const [isLoading, setIsLoading] = useState(false);
   const [status, setStatus] = useState(null);
 
+  useEffect(() => {
+    return () => {
+      if (navTimerRef.current) clearTimeout(navTimerRef.current);
+    };
+  }, []);
+
   const handleEmailChange = (event) => {
     setEmail(event.target.value);
-    if (fieldErrors.email) {
-      setFieldErrors((prev) => ({ ...prev, email: '' }));
-    }
+    if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: '' }));
     if (status) setStatus(null);
   };
 
   const handlePasswordChange = (event) => {
     setPassword(event.target.value);
-    if (fieldErrors.password) {
-      setFieldErrors((prev) => ({ ...prev, password: '' }));
-    }
+    if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: '' }));
     if (status) setStatus(null);
   };
 
@@ -136,6 +67,7 @@ function LoginPage() {
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       setStatus(null);
+      setShakeKey((k) => k + 1);
       return;
     }
 
@@ -145,50 +77,72 @@ function LoginPage() {
 
     try {
       const result = await loginUser({ email, password });
-      setSessionToken(result.token);
-      navigate('/dashboard', { replace: true });
+      setSpinSuccess(true);
+      navTimerRef.current = setTimeout(() => {
+        setSessionToken(result.token);
+        navigate('/dashboard', { replace: true });
+      }, 480);
     } catch (error) {
+      setShakeKey((k) => k + 1);
       setStatus({
         type: 'error',
         message: error.message || 'Unable to sign in. Please try again.',
       });
-    } finally {
       setIsLoading(false);
     }
   };
 
+  const lidClosed = focusField === 'password' && !showPassword;
+
   return (
-    <main className="auth-shell">
-      <div className="auth-shell__visual">
-        <LoginVisual mode="login" />
+    <main className="tp-auth-shell">
+      <div className="tp-auth-shell__hero">
+        <LoginVisual
+          focusField={focusField}
+          lidClosed={lidClosed}
+          spinSuccess={spinSuccess}
+          shakeKey={shakeKey}
+        />
       </div>
 
-      <section className="auth-shell__panel" aria-label="Nutrify Login">
-        <div className="auth-card">
-          <nav className="auth-tabs" aria-label="Authentication mode">
-            <Link to="/login" className="auth-tab auth-tab--active" aria-current="page">
-              Sign in
+      <section className="tp-auth-shell__form-pane" aria-label="Nutrify Login">
+        <div className="tp-auth-pane-top">
+          <button
+            type="button"
+            className="tp-auth-theme-btn"
+            onClick={toggleTheme}
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to Jamun dark mode'}
+            title={isDark ? 'Light mode' : 'Jamun dark mode'}
+          >
+            {isDark ? <Sun size={17} /> : <Moon size={17} />}
+          </button>
+        </div>
+
+        <div className="tp-auth-form-box">
+          <nav className="tp-auth-tabs" aria-label="Authentication mode">
+            <Link to="/login" className="tp-auth-tab tp-auth-tab--active" aria-current="page">
+              Log in
             </Link>
-            <Link to="/register" className="auth-tab">
-              Create account
+            <Link to="/register" className="tp-auth-tab">
+              Sign up
             </Link>
           </nav>
 
-          <header className="auth-header">
-            <h1 className="auth-header__title">Welcome back</h1>
-            <p className="auth-header__subtitle">
-              Sign in to continue logging meals and tracking your daily nutrition.
+          <header className="tp-auth-header">
+            <h1 className="tp-auth-header__title">Welcome back</h1>
+            <p className="tp-auth-header__subtitle">
+              Sign in to see what&apos;s on your plate today.
             </p>
           </header>
 
-          <form className="auth-form" onSubmit={handleSubmit} noValidate>
-            <div className="auth-field">
-              <label className="auth-field__label" htmlFor="login-email">
+          <form className="tp-auth-form" onSubmit={handleSubmit} noValidate>
+            <div className="tp-auth-field">
+              <label className="tp-auth-field__label" htmlFor="login-email">
                 Email address
               </label>
-              <div className="auth-input-wrap">
-                <span className="auth-input-wrap__icon">
-                  <MailIcon />
+              <div className="tp-auth-input-wrap">
+                <span className="tp-auth-input-wrap__icon">
+                  <Mail size={17} aria-hidden="true" />
                 </span>
                 <input
                   id="login-email"
@@ -198,28 +152,30 @@ function LoginPage() {
                   placeholder="you@example.com"
                   value={email}
                   onChange={handleEmailChange}
+                  onFocus={() => setFocusField('email')}
+                  onBlur={() => setFocusField((prev) => (prev === 'email' ? null : prev))}
                   disabled={isLoading}
                   aria-invalid={Boolean(fieldErrors.email)}
                   aria-describedby={fieldErrors.email ? 'login-email-error' : undefined}
-                  className={`auth-input auth-input--with-icon${
-                    fieldErrors.email ? ' auth-input--error' : ''
+                  className={`tp-auth-input tp-auth-input--with-icon${
+                    fieldErrors.email ? ' tp-auth-input--error' : ''
                   }`}
                 />
               </div>
               {fieldErrors.email && (
-                <p id="login-email-error" className="auth-field__error" role="alert">
+                <p id="login-email-error" className="tp-auth-field__error" role="alert">
                   {fieldErrors.email}
                 </p>
               )}
             </div>
 
-            <div className="auth-field">
-              <label className="auth-field__label" htmlFor="login-password">
+            <div className="tp-auth-field">
+              <label className="tp-auth-field__label" htmlFor="login-password">
                 Password
               </label>
-              <div className="auth-input-wrap">
-                <span className="auth-input-wrap__icon">
-                  <LockIcon />
+              <div className="tp-auth-input-wrap">
+                <span className="tp-auth-input-wrap__icon">
+                  <Lock size={17} aria-hidden="true" />
                 </span>
                 <input
                   id="login-password"
@@ -229,28 +185,31 @@ function LoginPage() {
                   placeholder="Enter your password"
                   value={password}
                   onChange={handlePasswordChange}
+                  onFocus={() => setFocusField('password')}
+                  onBlur={() => setFocusField((prev) => (prev === 'password' ? null : prev))}
                   disabled={isLoading}
                   aria-invalid={Boolean(fieldErrors.password)}
                   aria-describedby={
                     fieldErrors.password ? 'login-password-error' : undefined
                   }
-                  className={`auth-input auth-input--with-icon auth-input--with-toggle${
-                    fieldErrors.password ? ' auth-input--error' : ''
+                  className={`tp-auth-input tp-auth-input--with-icon tp-auth-input--with-toggle${
+                    fieldErrors.password ? ' tp-auth-input--error' : ''
                   }`}
                 />
                 <button
                   type="button"
-                  className="auth-input-wrap__toggle"
+                  className="tp-auth-input-wrap__toggle"
+                  onMouseDown={(e) => e.preventDefault()}
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                   aria-pressed={showPassword}
                   disabled={isLoading}
                 >
-                  <EyeIcon visible={showPassword} />
+                  {showPassword ? <Eye size={17} /> : <EyeOff size={17} />}
                 </button>
               </div>
               {fieldErrors.password && (
-                <p id="login-password-error" className="auth-field__error" role="alert">
+                <p id="login-password-error" className="tp-auth-field__error" role="alert">
                   {fieldErrors.password}
                 </p>
               )}
@@ -258,7 +217,7 @@ function LoginPage() {
 
             {status && (
               <div
-                className={`auth-status auth-status--${status.type}`}
+                className={`tp-auth-status tp-auth-status--${status.type}`}
                 role="alert"
                 aria-live="polite"
               >
@@ -268,47 +227,20 @@ function LoginPage() {
 
             <button
               type="submit"
-              className="auth-submit"
+              className="tp-btn tp-btn--chilli tp-auth-submit"
               disabled={isLoading}
             >
-              {isLoading ? (
-                <span className="auth-submit__loading">
-                  <span className="auth-submit__spinner" aria-hidden="true" />
-                  Signing in...
-                </span>
-              ) : (
-                <>
-                  <span>Log in</span>
-                  <svg
-                    width="17"
-                    height="17"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.1"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M5 12h14" />
-                    <path d="m12 5 7 7-7 7" />
-                  </svg>
-                </>
-              )}
+              {isLoading ? 'Signing in...' : 'Log in'}
             </button>
           </form>
 
-          <p className="auth-footer-link">
+          <p className="tp-auth-switch">
             New to Nutrify?{' '}
-            <Link to="/register" className="auth-footer-link__anchor">
+            <Link to="/register" className="tp-auth-switch__link">
               Create an account
             </Link>
           </p>
         </div>
-
-        <footer className="auth-copyright">
-          <span>&copy; {new Date().getFullYear()} Nutrify &middot; Eat mindfully, track daily.</span>
-        </footer>
       </section>
     </main>
   );

@@ -12,12 +12,12 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Database, Info, Leaf, ShieldCheck, Users, Utensils } from 'lucide-react';
+import { Database, Leaf, ShieldCheck, Users, Utensils } from 'lucide-react';
 import { getAllUsers } from '../../services/authService';
 import { getAllFoods } from '../../services/foodService';
 import '../AppPages.css';
 
-const CATEGORY_COLORS = ['#1B4332', '#4A7C64', '#86B089', '#C7D98B', '#D4A74A', '#6D7D74'];
+const CATEGORY_COLORS = ['#3038E8', '#0F9D62', '#FFB703', '#FF4A2E', '#FFE1EA', '#6D6599'];
 
 function AdminOverviewPage() {
   const [users, setUsers] = useState([]);
@@ -94,7 +94,7 @@ function AdminOverviewPage() {
       .sort((a, b) => (b.calories || 0) - (a.calories || 0))
       .slice(0, 7)
       .map((f) => ({
-        name: f.name.length > 14 ? `${f.name.slice(0, 13)}…` : f.name,
+        name: f.name,
         calories: f.calories || 0,
         protein: f.protein || 0,
       }));
@@ -104,7 +104,6 @@ function AdminOverviewPage() {
     <div>
       <div className="page-head">
         <div>
-          <span className="page-head__eyebrow">Admin Console</span>
           <h1 className="page-head__title">Platform Overview</h1>
           <p className="page-head__subtitle">
             Real-time metrics and analytics derived from registered users and the food database.
@@ -145,7 +144,7 @@ function AdminOverviewPage() {
               </div>
               <strong className="stat-card__value">{users.length}</strong>
               <span className="stat-card__sub">
-                {roleCounts.members} members &middot; {roleCounts.admins} admins
+                {roleCounts.members} {roleCounts.members === 1 ? 'member' : 'members'} &middot; {roleCounts.admins} {roleCounts.admins === 1 ? 'admin' : 'admins'}
               </span>
             </div>
 
@@ -191,9 +190,9 @@ function AdminOverviewPage() {
                   <p className="state-box__title">No food records yet</p>
                 </div>
               ) : (
-                <div className="donut-wrap">
+                <div className="donut-wrap donut-wrap--side">
                   <div className="chart-box chart-box--donut">
-                    <ResponsiveContainer width="100%" height={220}>
+                    <ResponsiveContainer width="100%" height={200}>
                       <PieChart>
                         <Pie
                           data={categoryDistribution}
@@ -201,8 +200,8 @@ function AdminOverviewPage() {
                           nameKey="name"
                           cx="50%"
                           cy="50%"
-                          innerRadius={56}
-                          outerRadius={84}
+                          innerRadius={52}
+                          outerRadius={80}
                           paddingAngle={3}
                         >
                           {categoryDistribution.map((entry, idx) => (
@@ -249,11 +248,20 @@ function AdminOverviewPage() {
                 <div className="chart-box">
                   <ResponsiveContainer width="100%" height={220}>
                     <BarChart data={registrationTrend} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8E2" vertical={false} />
-                      <XAxis dataKey="date" tick={{ fontSize: 12, fill: '#556159' }} axisLine={false} tickLine={false} />
-                      <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#556159' }} axisLine={false} tickLine={false} />
-                      <Tooltip formatter={(val) => [`${val} users`, 'Registered']} />
-                      <Bar dataKey="count" fill="#1B4332" radius={[6, 6, 0, 0]} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--border-ink)" strokeOpacity={0.18} vertical={false} />
+                      <XAxis dataKey="date" tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
+                      <Tooltip
+                        contentStyle={{
+                          borderRadius: '12px',
+                          border: '2px solid var(--border-ink)',
+                          backgroundColor: 'var(--bg-surface)',
+                          color: 'var(--text-primary)',
+                          fontSize: '13px',
+                        }}
+                        formatter={(val) => [`${val} users`, 'Registered']}
+                      />
+                      <Bar dataKey="count" fill="#3038E8" radius={[6, 6, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -261,7 +269,7 @@ function AdminOverviewPage() {
             </div>
           </section>
 
-          <section className="panel chart-panel" style={{ marginBottom: '22px' }}>
+          <section className="panel chart-panel">
             <div className="panel__head">
               <div>
                 <h2 className="panel__title">Highest Calorie Foods Comparison</h2>
@@ -275,27 +283,37 @@ function AdminOverviewPage() {
               </div>
             ) : (
               <div className="chart-box">
-                <ResponsiveContainer width="100%" height={240}>
-                  <BarChart data={topFoodsNutrition} margin={{ top: 8, right: 12, left: -10, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8E2" vertical={false} />
-                    <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#556159' }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fontSize: 12, fill: '#556159' }} axisLine={false} tickLine={false} />
-                    <Tooltip formatter={(val) => [`${val} kcal`, 'Calories']} />
-                    <Bar dataKey="calories" fill="#4A7C64" radius={[6, 6, 0, 0]} />
+                <ResponsiveContainer width="100%" height={Math.max(240, topFoodsNutrition.length * 40)}>
+                  <BarChart
+                    data={topFoodsNutrition}
+                    layout="vertical"
+                    margin={{ top: 6, right: 20, left: 10, bottom: 6 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border-ink)" strokeOpacity={0.18} horizontal={false} />
+                    <XAxis type="number" tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
+                    <YAxis
+                      type="category"
+                      dataKey="name"
+                      width={136}
+                      tick={{ fontSize: 12, fill: 'var(--text-primary)', fontWeight: 600 }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: '12px',
+                        border: '2px solid var(--border-ink)',
+                        backgroundColor: 'var(--bg-surface)',
+                        color: 'var(--text-primary)',
+                        fontSize: '13px',
+                      }}
+                      formatter={(val) => [`${val} kcal`, 'Calories']}
+                    />
+                    <Bar dataKey="calories" fill="#3038E8" radius={[0, 6, 6, 0]} barSize={22} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             )}
-          </section>
-
-          <section className="panel admin-note-panel">
-            <Info size={18} color="#1B4332" aria-hidden="true" />
-            <div>
-              <strong>Global Tracking Analytics Unavailable</strong>
-              <p>
-                The existing backend exposes per-user tracking (<code>GET /mytracks/:id</code>) but does not provide a global admin endpoint to aggregate tracking records across all users.
-              </p>
-            </div>
           </section>
         </>
       )}

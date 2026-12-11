@@ -33,7 +33,7 @@ import {
 } from '../services/trackService';
 import './AppPages.css';
 
-const MACRO_COLORS = ['#1B4332', '#6C9A7F', '#D4A74A'];
+const MACRO_COLORS = ['#0F9D62', '#FFB703', '#FF4A2E'];
 
 function buildLast7DaysTrend(allTracks, foodMap) {
   const days = [];
@@ -264,13 +264,15 @@ function DashboardPage() {
                 <div className="chart-box">
                   <ResponsiveContainer width="100%" height={240}>
                     <AreaChart data={trendData} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8E2" vertical={false} />
-                      <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#556159' }} axisLine={false} tickLine={false} />
-                      <YAxis tick={{ fontSize: 12, fill: '#556159' }} axisLine={false} tickLine={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--border-ink)" strokeOpacity={0.18} vertical={false} />
+                      <XAxis dataKey="label" tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
+                      <YAxis tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
                       <Tooltip
                         contentStyle={{
-                          borderRadius: '10px',
-                          border: '1px solid rgba(36, 76, 58, 0.14)',
+                          borderRadius: '12px',
+                          border: '2px solid var(--border-ink)',
+                          backgroundColor: 'var(--bg-surface)',
+                          color: 'var(--text-primary)',
                           fontSize: '13px',
                         }}
                         formatter={(val) => [`${val} kcal`, 'Calories']}
@@ -278,10 +280,10 @@ function DashboardPage() {
                       <Area
                         type="monotone"
                         dataKey="calories"
-                        stroke="#1B4332"
-                        strokeWidth={2.2}
-                        fill="#A9C5A5"
-                        fillOpacity={0.35}
+                        stroke="#3038E8"
+                        strokeWidth={2.5}
+                        fill="#3038E8"
+                        fillOpacity={0.2}
                       />
                     </AreaChart>
                   </ResponsiveContainer>

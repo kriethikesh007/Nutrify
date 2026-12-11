@@ -13,7 +13,6 @@ import {
   YAxis,
 } from 'recharts';
 import { Database, Leaf, ShieldCheck, Users, Utensils } from 'lucide-react';
-import CountUpNumber from '../../components/CountUpNumber';
 import { getAllUsers } from '../../services/authService';
 import { getAllFoods } from '../../services/foodService';
 import '../AppPages.css';
@@ -143,7 +142,7 @@ function AdminOverviewPage() {
                 <span className="stat-card__label">Total Users</span>
                 <Users size={16} aria-hidden="true" />
               </div>
-              <strong className="stat-card__value"><CountUpNumber value={users.length} /></strong>
+              <strong className="stat-card__value">{users.length}</strong>
               <span className="stat-card__sub">
                 {roleCounts.members} {roleCounts.members === 1 ? 'member' : 'members'} &middot; {roleCounts.admins} {roleCounts.admins === 1 ? 'admin' : 'admins'}
               </span>
@@ -154,7 +153,7 @@ function AdminOverviewPage() {
                 <span className="stat-card__label">Food Records</span>
                 <Utensils size={16} className="stat-card__icon" aria-hidden="true" />
               </div>
-              <strong className="stat-card__value"><CountUpNumber value={foods.length} /></strong>
+              <strong className="stat-card__value">{foods.length}</strong>
               <span className="stat-card__sub">Available in catalog</span>
             </div>
 
@@ -163,7 +162,7 @@ function AdminOverviewPage() {
                 <span className="stat-card__label">Vegetarian</span>
                 <Leaf size={16} className="stat-card__icon" aria-hidden="true" />
               </div>
-              <strong className="stat-card__value"><CountUpNumber value={vegCounts.veg} /></strong>
+              <strong className="stat-card__value">{vegCounts.veg}</strong>
               <span className="stat-card__sub">Plant-based items</span>
             </div>
 
@@ -172,7 +171,7 @@ function AdminOverviewPage() {
                 <span className="stat-card__label">Non-Vegetarian</span>
                 <ShieldCheck size={16} className="stat-card__icon" aria-hidden="true" />
               </div>
-              <strong className="stat-card__value"><CountUpNumber value={vegCounts.nonVeg} /></strong>
+              <strong className="stat-card__value">{vegCounts.nonVeg}</strong>
               <span className="stat-card__sub">Animal-protein items</span>
             </div>
           </section>

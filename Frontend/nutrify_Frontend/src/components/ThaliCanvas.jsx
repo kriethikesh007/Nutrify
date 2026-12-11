@@ -342,6 +342,8 @@ function ThaliAssembly({
   spinSuccess,
   shakeKey,
   highlightedMacro,
+  externalHoveredId,
+  onDishHover,
   isEmpty,
   dropMacro,
   dropKey,
@@ -349,7 +351,9 @@ function ThaliAssembly({
 }) {
   const rootRef = useRef(null);
   const lidRef = useRef(null);
-  const [hoveredId, setHoveredId] = useState(null);
+  const [internalHoveredId, setInternalHoveredId] = useState(null);
+  const hoveredId = externalHoveredId !== undefined ? externalHoveredId : internalHoveredId;
+  const setHoveredId = onDishHover || setInternalHoveredId;
   const spinProgressRef = useRef(0);
   const didSpinRef = useRef(false);
   const shakeStartRef = useRef(0);
@@ -743,6 +747,8 @@ function ThaliCanvas({
   spinSuccess = false,
   shakeKey = 0,
   highlightedMacro = null,
+  externalHoveredId = undefined,
+  onDishHover = undefined,
   isEmpty = false,
   dropMacro = null,
   dropKey = 0,
@@ -809,6 +815,8 @@ function ThaliCanvas({
         spinSuccess={spinSuccess}
         shakeKey={shakeKey}
         highlightedMacro={highlightedMacro}
+        externalHoveredId={externalHoveredId}
+        onDishHover={onDishHover}
         isEmpty={isEmpty}
         dropMacro={dropMacro}
         dropKey={dropKey}

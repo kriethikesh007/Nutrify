@@ -6,11 +6,12 @@ import {
   useDeferredValue,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { Plus } from 'lucide-react';
+import { Check, Plus, X } from 'lucide-react';
+import QuantityStepper from '../components/QuantityStepper';
+import { normalizeQuantity } from '../utils/quantity';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import {
@@ -36,37 +37,34 @@ const NAME_COLLATOR = new Intl.Collator(undefined, { sensitivity: 'base' });
 const FoodCard = memo(function FoodCard({
   food,
   onSelect,
-  onQuickAdd,
-  isAddingId,
-  reducedMotion,
+  onConfirmQuickAdd,
+  isSavingId,
 }) {
-  const cardRef = useRef(null);
   const [imgError, setImgError] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
+  const [qty, setQty] = useState('1');
   const isVeg = food.foodType === 'Vegetarian';
-  const isAdding = isAddingId === food._id;
+  const isSaving = isSavingId === food._id;
 
-  const handlePointerMove = (e) => {
-    if (reducedMotion || e.pointerType !== 'mouse' || !cardRef.current) return;
-    const rect = cardRef.current.getBoundingClientRect();
-    const px = (e.clientX - rect.left) / rect.width - 0.5;
-    const py = (e.clientY - rect.top) / rect.height - 0.5;
-    cardRef.current.style.setProperty('--tilt-x', `${(-py * 7).toFixed(2)}deg`);
-    cardRef.current.style.setProperty('--tilt-y', `${(px * 7).toFixed(2)}deg`);
-  };
+  const parsedQty = Number(qty);
+  const liveKcal =
+    Number.isFinite(parsedQty) && parsedQty > 0
+      ? Math.round((food.calories || 0) * parsedQty)
+      : 0;
 
-  const handlePointerLeave = () => {
-    if (!cardRef.current) return;
-    cardRef.current.style.setProperty('--tilt-x', '0deg');
-    cardRef.current.style.setProperty('--tilt-y', '0deg');
+  const handleConfirm = async (event) => {
+    const buttonEl = event.currentTarget;
+    const validQty = normalizeQuantity(qty, 1);
+    setQty(String(validQty));
+    const ok = await onConfirmQuickAdd(food, validQty, buttonEl);
+    if (ok) {
+      setQuickOpen(false);
+      setQty('1');
+    }
   };
 
   return (
-    <article
-      ref={cardRef}
-      className="food-card food-card--tilt"
-      onPointerMove={handlePointerMove}
-      onPointerLeave={handlePointerLeave}
-    >
+    <article className="food-card">
       <div className="food-card__media">
         {!imgError && food.image ? (
           <img
@@ -110,38 +108,83 @@ const FoodCard = memo(function FoodCard({
           </div>
         </div>
 
-        <div className="food-card__macros" aria-label="Macronutrients">
-          <div className="food-card__macro">
-            <span className="food-card__macro-label">Protein</span>
-            <strong className="food-card__macro-val">{food.protein} g</strong>
-          </div>
-          <div className="food-card__macro">
-            <span className="food-card__macro-label">Carbs</span>
-            <strong className="food-card__macro-val">{food.carbs} g</strong>
-          </div>
-          <div className="food-card__macro">
-            <span className="food-card__macro-label">Fat</span>
-            <strong className="food-card__macro-val">{food.fats} g</strong>
-          </div>
-        </div>
+        <div className="food-card__bottom">
+          {quickOpen ? (
+            <div className="food-card__quick-box">
+              <div className="food-card__quick-head">
+                <span className="food-card__quick-label">Servings</span>
+                <span className="food-card__cal-badge">{liveKcal} kcal</span>
+              </div>
 
-        <div className="food-card__actions">
-          <button
-            type="button"
-            className="food-card__btn food-card__btn--detail"
-            onClick={() => onSelect(food)}
-          >
-            Details
-          </button>
-          <button
-            type="button"
-            className="food-card__btn food-card__btn--add"
-            onClick={(e) => onQuickAdd(food, e.currentTarget)}
-            disabled={isAdding}
-          >
-            <Plus size={14} aria-hidden="true" />
-            <span>{isAdding ? 'Adding...' : 'Quick Add'}</span>
-          </button>
+              <QuantityStepper
+                compact
+                value={qty}
+                onChange={setQty}
+                min={1}
+                disabled={isSaving}
+                ariaLabel={`Servings for ${food.name}`}
+              />
+
+              <div className="food-card__actions">
+                <button
+                  type="button"
+                  className="food-card__btn food-card__btn--detail"
+                  onClick={() => {
+                    setQuickOpen(false);
+                    setQty('1');
+                  }}
+                  disabled={isSaving}
+                >
+                  <X size={14} aria-hidden="true" />
+                  <span>Cancel</span>
+                </button>
+                <button
+                  type="button"
+                  className="food-card__btn food-card__btn--confirm"
+                  onClick={handleConfirm}
+                  disabled={isSaving}
+                >
+                  <Check size={14} aria-hidden="true" />
+                  <span>{isSaving ? 'Saving...' : 'Confirm'}</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="food-card__macros" aria-label="Macronutrients">
+                <div className="food-card__macro">
+                  <span className="food-card__macro-label">Protein</span>
+                  <strong className="food-card__macro-val">{food.protein} g</strong>
+                </div>
+                <div className="food-card__macro">
+                  <span className="food-card__macro-label">Carbs</span>
+                  <strong className="food-card__macro-val">{food.carbs} g</strong>
+                </div>
+                <div className="food-card__macro">
+                  <span className="food-card__macro-label">Fat</span>
+                  <strong className="food-card__macro-val">{food.fats} g</strong>
+                </div>
+              </div>
+
+              <div className="food-card__actions">
+                <button
+                  type="button"
+                  className="food-card__btn food-card__btn--detail"
+                  onClick={() => onSelect(food)}
+                >
+                  Details
+                </button>
+                <button
+                  type="button"
+                  className="food-card__btn food-card__btn--add"
+                  onClick={() => setQuickOpen(true)}
+                >
+                  <Plus size={14} aria-hidden="true" />
+                  <span>Quick Add</span>
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </article>
@@ -184,7 +227,7 @@ function FoodsPage() {
   const [error, setError] = useState('');
   const [selectedFood, setSelectedFood] = useState(null);
   const [showAddModal, setShowAddModal] = useState(false);
-  const [addingId, setAddingId] = useState(null);
+  const [savingId, setSavingId] = useState(null);
   const [flyingBadge, setFlyingBadge] = useState(null);
   const [reloadTick, setReloadTick] = useState(0);
 
@@ -269,10 +312,10 @@ function FoodsPage() {
     }
   };
 
-  const handleQuickAdd = useCallback(
-    async (food, buttonEl) => {
-      if (!user?.id) return;
-      setAddingId(food._id);
+  const handleConfirmQuickAdd = useCallback(
+    async (food, quantityNum, buttonEl) => {
+      if (!user?.id || savingId) return false;
+      setSavingId(food._id);
 
       if (!reducedMotion && buttonEl) {
         const rect = buttonEl.getBoundingClientRect();
@@ -290,19 +333,21 @@ function FoodsPage() {
           userId: user.id,
           foodId: food._id,
           date: todayIso,
-          quantity: 1,
+          quantity: Number(quantityNum),
         });
         if (existingToday.length === 0) {
           fireFirstMealConfetti(todayIso);
         }
-        showToast(`Added ${food.name} to today's thali`);
+        showToast(`Added ${quantityNum}× ${food.name} to today's thali`);
+        return true;
       } catch (err) {
         showToast(err.message || 'Failed to add food.', 'error');
+        return false;
       } finally {
-        setAddingId(null);
+        setSavingId(null);
       }
     },
-    [user, todayIso, reducedMotion, showToast]
+    [user, savingId, todayIso, reducedMotion, showToast]
   );
 
   const filteredFoods = useMemo(() => {
@@ -493,9 +538,8 @@ function FoodsPage() {
                 key={food._id}
                 food={food}
                 onSelect={setSelectedFood}
-                onQuickAdd={handleQuickAdd}
-                isAddingId={addingId}
-                reducedMotion={Boolean(reducedMotion)}
+                onConfirmQuickAdd={handleConfirmQuickAdd}
+                isSavingId={savingId}
               />
             ))}
           </div>

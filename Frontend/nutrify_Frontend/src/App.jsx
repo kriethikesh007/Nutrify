@@ -9,6 +9,7 @@ import { ToastProvider } from './context/ToastContext';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import FoodsPage from './pages/FoodsPage';
+import LandingPage from './pages/LandingPage';
 
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const TrackPage = lazy(() => import('./pages/TrackPage'));
@@ -36,6 +37,14 @@ function AppRoutes() {
 
   return (
     <Routes>
+      <Route
+        path="/"
+        element={
+          <PublicOnlyRoute>
+            <LandingPage />
+          </PublicOnlyRoute>
+        }
+      />
       <Route
         path="/login"
         element={
@@ -129,7 +138,7 @@ function AppRoutes() {
         path="*"
         element={
           <Navigate
-            to={isAuthenticated ? defaultAuthRoute : '/login'}
+            to={isAuthenticated ? defaultAuthRoute : '/'}
             replace
           />
         }

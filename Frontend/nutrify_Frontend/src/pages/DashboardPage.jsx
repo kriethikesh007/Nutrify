@@ -22,7 +22,9 @@ import {
   Wheat,
 } from 'lucide-react';
 import CountUpNumber from '../components/CountUpNumber';
+import QuantityStepper from '../components/QuantityStepper';
 import ThaliScene from '../components/ThaliScene';
+import { normalizeQuantity } from '../utils/quantity';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
@@ -163,8 +165,10 @@ function DashboardPage() {
 
   const handleQuickAdd = async (event) => {
     event.preventDefault();
-    const qty = Number(quickQty);
-    if (!quickFoodId || !Number.isFinite(qty) || qty <= 0) return;
+    if (isAdding || !quickFoodId) return;
+
+    const qty = normalizeQuantity(quickQty, 1);
+    setQuickQty(String(qty));
 
     const wasFirstToday = todayTracks.length === 0;
     const pickedFood = foodMap.get(quickFoodId);
@@ -175,7 +179,7 @@ function DashboardPage() {
         userId,
         foodId: quickFoodId,
         date: todayIso,
-        quantity: qty,
+        quantity: Number(qty),
       });
 
       if (wasFirstToday) {
@@ -183,7 +187,7 @@ function DashboardPage() {
       }
       setDropMacro(getDominantMacro(pickedFood));
       setDropKey((k) => k + 1);
-      showToast(`Added ${pickedFood?.name || 'meal'} to today's thali`);
+      showToast(`Added ${qty}× ${pickedFood?.name || 'meal'} to today's thali`);
 
       const [daily, history] = await Promise.all([
         getMyTracksByDate(userId, todayIso),
@@ -266,34 +270,42 @@ function DashboardPage() {
                 </div>
 
                 <div className="dash-quick-add__row">
-                  <select
-                    className="foods-sort-select dash-quick-add__select"
-                    value={quickFoodId}
-                    onChange={(e) => setQuickFoodId(e.target.value)}
-                    disabled={isAdding || foods.length === 0}
-                    aria-label="Choose a food to quick-add"
-                  >
-                    {foods.map((food) => (
-                      <option key={food._id} value={food._id}>
-                        {food.name} ({food.calories} kcal)
-                      </option>
-                    ))}
-                  </select>
+                  <div className="dash-quick-add__field">
+                    <label className="dash-quick-add__label" htmlFor="dash-quick-food">
+                      Food
+                    </label>
+                    <select
+                      id="dash-quick-food"
+                      className="foods-sort-select dash-quick-add__select"
+                      value={quickFoodId}
+                      onChange={(e) => setQuickFoodId(e.target.value)}
+                      disabled={isAdding || foods.length === 0}
+                    >
+                      {foods.map((food) => (
+                        <option key={food._id} value={food._id}>
+                          {food.name} ({food.calories} kcal)
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-                  <input
-                    type="number"
-                    min="0.25"
-                    step="0.25"
-                    value={quickQty}
-                    onChange={(e) => setQuickQty(e.target.value)}
-                    disabled={isAdding}
-                    className="track-date-input dash-quick-add__qty"
-                    aria-label="Servings"
-                  />
+                  <div className="dash-quick-add__field">
+                    <label className="dash-quick-add__label" htmlFor="dash-quick-qty">
+                      Servings (100 g)
+                    </label>
+                    <QuantityStepper
+                      id="dash-quick-qty"
+                      value={quickQty}
+                      onChange={setQuickQty}
+                      min={1}
+                      disabled={isAdding}
+                      ariaLabel="Servings (100 g)"
+                    />
+                  </div>
 
                   <button
                     type="submit"
-                    className="tp-btn tp-btn--chilli"
+                    className="tp-btn tp-btn--chilli dash-quick-add__btn"
                     disabled={isAdding || !quickFoodId}
                   >
                     <Plus size={16} aria-hidden="true" />

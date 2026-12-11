@@ -160,13 +160,18 @@ function ThaliScene({
   dropMacro = null,
   dropKey = 0,
   compact = false,
+  highlightedMacro: controlledMacro = undefined,
+  activeDishId = undefined,
+  onDishHover = undefined,
+  hideReadout = false,
 }) {
   const containerRef = useRef(null);
   const { isDark } = useTheme();
   const [inView, setInView] = useState(true);
-  const [highlightedMacro, setHighlightedMacro] = useState(null);
+  const [internalMacro, setInternalMacro] = useState(null);
   const [webGLSupported] = useState(() => checkWebGLSupport());
   const reducedMotion = useReducedMotion();
+  const highlightedMacro = controlledMacro !== undefined ? controlledMacro : internalMacro;
 
   useEffect(() => {
     const el = containerRef.current;
@@ -193,7 +198,7 @@ function ThaliScene({
   ];
 
   const toggleMacro = (key) => {
-    setHighlightedMacro((prev) => (prev === key ? null : key));
+    setInternalMacro((prev) => (prev === key ? null : key));
   };
 
   return (
@@ -218,6 +223,8 @@ function ThaliScene({
               spinSuccess={spinSuccess}
               shakeKey={shakeKey}
               highlightedMacro={highlightedMacro}
+              externalHoveredId={activeDishId}
+              onDishHover={onDishHover}
               isEmpty={isEmpty}
               dropMacro={dropMacro}
               dropKey={dropKey}
@@ -236,43 +243,45 @@ function ThaliScene({
       </div>
 
       {/* Accessible interactive macro chips & text readout */}
-      <div className="thali-scene__readout" aria-label="Thali macro values">
-        <div className="thali-scene__chips">
-          {items.map((item) => {
-            const sharePct = total > 0 ? Math.round((item.grams / total) * 100) : 0;
-            const isActive = highlightedMacro === item.key;
-            return (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => toggleMacro(item.key)}
-                aria-pressed={isActive}
-                className={`thali-chip ${item.className}${
-                  isActive ? ' thali-chip--active' : ''
-                }`}
-              >
-                <span className="thali-chip__name">{item.label}</span>
-                <strong className="thali-chip__val">
-                  {Number(item.grams).toFixed(item.grams % 1 === 0 ? 0 : 1)}g
-                </strong>
-                {!isSample && total > 0 && (
-                  <span className="thali-chip__share">{sharePct}%</span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+      {!hideReadout && (
+        <div className="thali-scene__readout" aria-label="Thali macro values">
+          <div className="thali-scene__chips">
+            {items.map((item) => {
+              const sharePct = total > 0 ? Math.round((item.grams / total) * 100) : 0;
+              const isActive = highlightedMacro === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => toggleMacro(item.key)}
+                  aria-pressed={isActive}
+                  className={`thali-chip ${item.className}${
+                    isActive ? ' thali-chip--active' : ''
+                  }`}
+                >
+                  <span className="thali-chip__name">{item.label}</span>
+                  <strong className="thali-chip__val">
+                    {Number(item.grams).toFixed(item.grams % 1 === 0 ? 0 : 1)}g
+                  </strong>
+                  {!isSample && total > 0 && (
+                    <span className="thali-chip__share">{sharePct}%</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
 
-        <p className="thali-scene__caption">
-          {highlightedMacro
-            ? MAIN_SOURCE_LABELS[highlightedMacro]
-            : isSample
-              ? 'Sample thali · Tap a macro for its main source, or drag plate'
-              : total > 0
-                ? `Share of today's macros (${shareLabel}) · Tap a macro for main source`
-                : 'Log a meal to fill your thali · Tap a macro for its main source'}
-        </p>
-      </div>
+          <p className="thali-scene__caption">
+            {highlightedMacro
+              ? MAIN_SOURCE_LABELS[highlightedMacro]
+              : isSample
+                ? 'Sample thali · Tap a macro for its main source, or drag plate'
+                : total > 0
+                  ? `Share of today's macros (${shareLabel}) · Tap a macro for main source`
+                  : 'Log a meal to fill your thali · Tap a macro for its main source'}
+          </p>
+        </div>
+      )}
     </div>
   );
 }

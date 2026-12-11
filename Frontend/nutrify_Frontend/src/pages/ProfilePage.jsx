@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { CalendarDays, LogOut, Shield, UserCheck, Utensils } from 'lucide-react';
 import CountUpNumber from '../components/CountUpNumber';
 import { useAuth } from '../context/AuthContext';
@@ -9,7 +8,6 @@ import './AppPages.css';
 
 function ProfilePage() {
   const { user, logout } = useAuth();
-  const navigate = useNavigate();
   const [adminUserRecord, setAdminUserRecord] = useState(null);
   const [tracks, setTracks] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -48,7 +46,7 @@ function ProfilePage() {
 
   const handleLogout = () => {
     logout();
-    navigate('/login', { replace: true });
+    window.location.replace('/');
   };
 
   const avatarInitial = (

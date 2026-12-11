@@ -321,7 +321,11 @@
   flex-direction: column;
   height: 100%;
   text-align: left;
-  transition: border-color 0.18s ease;
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.food-card:hover {
+  transform: translateY(-4px);
 }
 
 .food-card__media {
@@ -915,9 +919,22 @@
 
 .dash-quick-add__row {
   display: grid;
-  grid-template-columns: 1fr 84px auto;
-  gap: 8px;
-  align-items: center;
+  grid-template-columns: 1fr 144px auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.dash-quick-add__field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.dash-quick-add__label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-muted);
 }
 
 .dash-quick-add__select {
@@ -926,9 +943,9 @@
   height: 42px;
 }
 
-.dash-quick-add__qty {
-  width: 100%;
+.dash-quick-add__btn {
   height: 42px;
+  min-height: 42px;
 }
 
 .dash-today-list {
@@ -979,9 +996,34 @@
   color: var(--tp-ink);
 }
 
-.food-card--tilt {
-  transform: perspective(760px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-  transition: transform 0.16s ease-out, border-color 0.18s ease;
+.food-card__bottom {
+  margin-top: auto;
+  min-height: 112px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.food-card__quick-box {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 112px;
+}
+
+.food-card__quick-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.food-card__quick-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
 }
 
 .food-card__actions {
@@ -1003,8 +1045,14 @@
   color: var(--text-primary);
 }
 
-.food-card__btn--add {
+.food-card__btn--add,
+.food-card__btn--confirm {
   background: var(--tp-chilli);
+  color: var(--tp-ink);
+}
+
+.food-card__btn--confirm {
+  background: var(--tp-coriander);
   color: var(--tp-ink);
 }
 
@@ -1116,20 +1164,19 @@
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   .dash-quick-add__row {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .dash-quick-add__select {
-    grid-column: 1 / -1;
+    grid-template-columns: 1fr;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .food-card--tilt {
-    transform: none;
+  .food-card {
     transition: none;
+  }
+
+  .food-card:hover {
+    transform: none;
   }
 }
 

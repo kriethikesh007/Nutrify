@@ -1,5 +1,5 @@
 import { Suspense, useState } from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
   CalendarDays,
@@ -37,7 +37,6 @@ const PAGE_TITLES = {
 function AppLayout({ children }) {
   const { user, logout } = useAuth();
   const { isDark, toggleTheme } = useTheme();
-  const navigate = useNavigate();
   const location = useLocation();
   const [adminSheetOpen, setAdminSheetOpen] = useState(false);
   const [railCollapsed, setRailCollapsed] = useState(() => {
@@ -56,7 +55,7 @@ function AppLayout({ children }) {
 
   const handleLogout = () => {
     logout();
-    navigate('/login', { replace: true });
+    window.location.replace('/');
   };
 
   const toggleRail = () => {

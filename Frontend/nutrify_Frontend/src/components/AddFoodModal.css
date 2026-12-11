@@ -1,0 +1,66 @@
+.modal-card--wide {
+  max-width: 720px;
+}
+
+.add-food-form {
+  margin-top: 18px;
+}
+
+.add-food-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.add-food-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #24332b;
+}
+
+.add-food-field input,
+.add-food-field select {
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid #d4ddd7;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1d2420;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.add-food-actions {
+  margin-top: 18px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.add-food-cancel {
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid #d4ddd7;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #1d2420;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .add-food-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 440px) {
+  .add-food-grid {
+    grid-template-columns: 1fr;
+  }
+}

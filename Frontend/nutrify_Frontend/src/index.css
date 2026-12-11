@@ -2,10 +2,10 @@
 
 :root {
   font-family: var(--font-sans);
-  line-height: 1.55;
+  line-height: 1.5;
   font-weight: 400;
-  color: var(--color-charcoal);
-  background-color: var(--color-cream);
+  color: var(--text-primary);
+  background-color: var(--bg-canvas);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -19,8 +19,8 @@
 }
 
 ::selection {
-  background: var(--color-lime);
-  color: var(--color-deep);
+  background: var(--tp-mango);
+  color: var(--tp-ink);
 }
 
 html,
@@ -30,17 +30,110 @@ body,
   padding: 0;
   width: 100%;
   min-height: 100svh;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
 }
 
 h1,
 h2,
 h3,
 h4 {
-  font-family: var(--font-heading);
+  font-family: var(--font-sans);
+  font-weight: 800;
   letter-spacing: -0.02em;
+  color: var(--text-primary);
 }
 
 h1 {
   font-family: var(--font-display);
-  letter-spacing: -0.03em;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+/* Visible keyboard focus across the app */
+:focus-visible {
+  outline: 3px solid var(--tp-mango);
+  outline-offset: 2px;
+}
+
+/* Shared Thali Pop primitives */
+.tp-card {
+  background: var(--bg-surface);
+  border: var(--border-width) solid var(--border-ink);
+  border-radius: var(--radius-lg);
+}
+
+.tp-card--soft {
+  background: var(--bg-surface-soft);
+}
+
+.tp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 18px;
+  border: var(--border-width) solid var(--border-ink);
+  border-radius: var(--radius-md);
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: var(--shadow-offset-sm);
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.12s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.15s ease;
+}
+
+.tp-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: var(--shadow-offset);
+}
+
+.tp-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: var(--shadow-offset-pressed);
+}
+
+.tp-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.tp-btn--primary {
+  background: var(--tp-ultramarine);
+  color: var(--text-on-ultramarine);
+}
+
+.tp-btn--chilli {
+  background: var(--tp-chilli);
+  color: var(--text-on-accent);
+}
+
+.tp-btn--mango {
+  background: var(--tp-mango);
+  color: var(--text-on-accent);
+}
+
+.tp-btn--coriander {
+  background: var(--tp-coriander);
+  color: var(--text-on-accent);
+}
+
+.tp-btn--secondary {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.tp-num {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tp-btn {
+    transition: none;
+  }
 }

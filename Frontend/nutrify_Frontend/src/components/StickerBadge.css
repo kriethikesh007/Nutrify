@@ -1,0 +1,45 @@
+.sticker-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border: 2px solid var(--border-ink);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.2;
+  transform: rotate(var(--sticker-tilt, 0deg));
+  white-space: nowrap;
+}
+
+.sticker-badge--lassi {
+  background: var(--tp-lassi);
+  color: var(--tp-ink);
+}
+
+.sticker-badge--mango {
+  background: var(--tp-mango);
+  color: var(--tp-ink);
+}
+
+.sticker-badge--chilli {
+  background: var(--tp-chilli);
+  color: var(--tp-ink);
+}
+
+.sticker-badge--coriander {
+  background: var(--tp-coriander);
+  color: var(--tp-ink);
+}
+
+.sticker-badge--ultramarine {
+  background: var(--tp-ultramarine);
+  color: var(--text-on-ultramarine);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sticker-badge {
+    transform: none;
+  }
+}

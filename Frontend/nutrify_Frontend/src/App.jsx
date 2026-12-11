@@ -1,8 +1,10 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { MotionConfig } from 'motion/react';
 import AppLayout from './components/AppLayout';
 import ProtectedRoute from './components/ProtectedRoute';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
@@ -138,21 +140,25 @@ function AppRoutes() {
 
 function App() {
   return (
-    <AuthProvider>
-      <ToastProvider>
-        <BrowserRouter>
-          <Suspense
-            fallback={
-              <div style={{ padding: '48px 24px', textAlign: 'center', color: '#556159' }}>
-                Loading Nutrify...
-              </div>
-            }
-          >
-            <AppRoutes />
-          </Suspense>
-        </BrowserRouter>
-      </ToastProvider>
-    </AuthProvider>
+    <ThemeProvider>
+      <MotionConfig reducedMotion="user">
+        <AuthProvider>
+          <ToastProvider>
+            <BrowserRouter>
+              <Suspense
+                fallback={
+                  <div style={{ padding: '48px 24px', textAlign: 'center', color: 'var(--text-muted)' }}>
+                    Loading Nutrify...
+                  </div>
+                }
+              >
+                <AppRoutes />
+              </Suspense>
+            </BrowserRouter>
+          </ToastProvider>
+        </AuthProvider>
+      </MotionConfig>
+    </ThemeProvider>
   );
 }
 

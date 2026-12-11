@@ -1,66 +1,46 @@
 import { useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { motion } from 'motion/react';
 import {
   CalendarDays,
   ChevronRight,
   Database,
   LayoutDashboard,
   LogOut,
-  Menu,
+  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   ShieldCheck,
+  Sun,
   UserCircle,
   Users,
   Utensils,
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
+import NutrifyMark from './NutrifyMark';
 import './AppLayout.css';
-
-const PAGE_TITLES = {
-  '/dashboard': { section: 'Workspace', title: 'Daily Dashboard' },
-  '/foods': { section: 'Workspace', title: 'Food Catalog' },
-  '/track': { section: 'Workspace', title: 'Meal Tracking & History' },
-  '/profile': { section: 'Account', title: 'Profile & Session' },
-  '/admin': { section: 'Admin Console', title: 'Admin Overview' },
-  '/admin/users': { section: 'Admin Console', title: 'User Management' },
-  '/admin/foods': { section: 'Admin Console', title: 'Food Management' },
-};
-
-function NutrifyLogo() {
-  return (
-    <svg
-      width="30"
-      height="30"
-      viewBox="0 0 28 28"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
-      <rect width="28" height="28" rx="8" fill="#1B4332" />
-      <path
-        d="M20.5 7.5C15.5 7.5 11.2 9.8 9.3 13.9C8.2 16.3 8.4 18.8 9.2 20.5C11.1 20.8 13.8 20.5 16.1 19C19.6 16.7 20.7 12.1 20.5 7.5Z"
-        fill="#C7D98B"
-      />
-      <path
-        d="M8.5 20.5C10.8 16.8 13.9 13.9 18 11.5"
-        stroke="#173A2B"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
 
 const SIDEBAR_STORAGE_KEY = 'nutrify:sidebar-collapsed';
 
+const PAGE_TITLES = {
+  '/dashboard': { section: 'Today', title: 'Your Thali' },
+  '/foods': { section: 'Catalog', title: 'Pick a Dish' },
+  '/track': { section: 'History', title: 'Meal Timeline' },
+  '/profile': { section: 'You', title: 'Your Stats' },
+  '/admin': { section: 'Admin', title: 'Platform Overview' },
+  '/admin/users': { section: 'Admin', title: 'User Management' },
+  '/admin/foods': { section: 'Admin', title: 'Food Management' },
+};
+
 function AppLayout({ children }) {
   const { user, logout } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+  const [adminSheetOpen, setAdminSheetOpen] = useState(false);
+  const [railCollapsed, setRailCollapsed] = useState(() => {
     try {
       return localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true';
     } catch {
@@ -71,7 +51,7 @@ function AppLayout({ children }) {
   const isAdmin = user?.role === 'admin';
   const pageMeta = PAGE_TITLES[location.pathname] || {
     section: 'Nutrify',
-    title: 'Nutrition Workspace',
+    title: 'Your Thali',
   };
 
   const handleLogout = () => {
@@ -79,222 +59,345 @@ function AppLayout({ children }) {
     navigate('/login', { replace: true });
   };
 
-  const closeSidebar = () => setSidebarOpen(false);
-  const toggleDesktopSidebar = () => {
-    setSidebarCollapsed((prev) => {
+  const toggleRail = () => {
+    setRailCollapsed((prev) => {
       const next = !prev;
       try {
         localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
       } catch {
-        // Ignore storage errors in restricted environments
+        // Ignore storage errors
       }
       return next;
     });
   };
+
   const avatarInitial = (user?.email?.[0] || 'N').toUpperCase();
+  const isAdminRoute = location.pathname.startsWith('/admin');
 
   return (
-    <div className={`shell${sidebarCollapsed ? ' shell--sidebar-collapsed' : ''}`}>
-      {sidebarOpen && (
-        <div
-          className="shell-scrim"
-          onClick={closeSidebar}
-          aria-hidden="true"
-        />
-      )}
-
+    <div className={`tp-shell${railCollapsed ? ' tp-shell--collapsed' : ''}`}>
+      {/* Desktop Collapsible Rail */}
       <aside
-        className={`shell-sidebar${sidebarOpen ? ' shell-sidebar--open' : ''}`}
-        aria-label="Primary sidebar"
+        className="tp-rail"
+        aria-label="Primary navigation"
       >
-        <div className="sidebar-head">
+        <div className="tp-rail__head">
           <NavLink
             to={isAdmin ? '/admin' : '/dashboard'}
-            className="sidebar-brand"
-            onClick={closeSidebar}
+            className="tp-rail__brand"
+            title="Nutrify Home"
           >
-            <NutrifyLogo />
-            <div className="sidebar-brand__text">
-              <span className="sidebar-brand__name">Nutrify</span>
-              <span className="sidebar-brand__tag">
-                {isAdmin ? 'Admin Console' : 'Nutrition Tracker'}
-              </span>
-            </div>
+            <NutrifyMark size={34} />
+            {!railCollapsed && (
+              <div className="tp-rail__brand-text">
+                <span className="tp-rail__brand-name">Nutrify</span>
+                <span className="tp-rail__brand-tag">
+                  {isAdmin ? 'Admin console' : 'Thali tracker'}
+                </span>
+              </div>
+            )}
           </NavLink>
 
           <button
             type="button"
-            className="sidebar-collapse-btn"
-            onClick={toggleDesktopSidebar}
-            aria-label="Close sidebar"
-            title="Close sidebar"
+            className="tp-rail__collapse"
+            onClick={toggleRail}
+            aria-label={railCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!railCollapsed}
+            title={railCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
-            <PanelLeftClose size={17} />
-          </button>
-
-          <button
-            type="button"
-            className="sidebar-close"
-            onClick={closeSidebar}
-            aria-label="Close navigation menu"
-          >
-            <X size={18} />
+            {railCollapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
           </button>
         </div>
 
-        <nav className="sidebar-nav">
-          <div className="sidebar-group">
-            <span className="sidebar-group__label">Nutrition</span>
+        <nav className="tp-rail__nav">
+          <div className="tp-rail__group">
+            {!railCollapsed && <span className="tp-rail__label">Daily</span>}
             <NavLink
               to="/dashboard"
-              onClick={closeSidebar}
+              title="Dashboard"
               className={({ isActive }) =>
-                `sidebar-link${isActive ? ' sidebar-link--active' : ''}`
+                `tp-rail__link${isActive ? ' tp-rail__link--active' : ''}`
               }
             >
               <LayoutDashboard size={18} aria-hidden="true" />
-              <span>Dashboard</span>
+              {!railCollapsed && <span>Dashboard</span>}
             </NavLink>
             <NavLink
               to="/foods"
-              onClick={closeSidebar}
+              title="Food Catalog"
               className={({ isActive }) =>
-                `sidebar-link${isActive ? ' sidebar-link--active' : ''}`
+                `tp-rail__link${isActive ? ' tp-rail__link--active' : ''}`
               }
             >
               <Utensils size={18} aria-hidden="true" />
-              <span>Food Catalog</span>
+              {!railCollapsed && <span>Food Catalog</span>}
             </NavLink>
             <NavLink
               to="/track"
-              onClick={closeSidebar}
+              title="Meal Tracking"
               className={({ isActive }) =>
-                `sidebar-link${isActive ? ' sidebar-link--active' : ''}`
+                `tp-rail__link${isActive ? ' tp-rail__link--active' : ''}`
               }
             >
               <CalendarDays size={18} aria-hidden="true" />
-              <span>Meal Tracking</span>
+              {!railCollapsed && <span>Meal Tracking</span>}
             </NavLink>
           </div>
 
           {isAdmin && (
-            <div className="sidebar-group">
-              <span className="sidebar-group__label">Administration</span>
+            <div className="tp-rail__group">
+              {!railCollapsed && <span className="tp-rail__label">Admin</span>}
               <NavLink
                 to="/admin"
                 end
-                onClick={closeSidebar}
+                title="Admin Overview"
                 className={({ isActive }) =>
-                  `sidebar-link${isActive ? ' sidebar-link--active' : ''}`
+                  `tp-rail__link${isActive ? ' tp-rail__link--active' : ''}`
                 }
               >
                 <ShieldCheck size={18} aria-hidden="true" />
-                <span>Admin Overview</span>
+                {!railCollapsed && <span>Overview</span>}
               </NavLink>
               <NavLink
                 to="/admin/users"
-                onClick={closeSidebar}
+                title="User Management"
                 className={({ isActive }) =>
-                  `sidebar-link${isActive ? ' sidebar-link--active' : ''}`
+                  `tp-rail__link${isActive ? ' tp-rail__link--active' : ''}`
                 }
               >
                 <Users size={18} aria-hidden="true" />
-                <span>User Management</span>
+                {!railCollapsed && <span>Users</span>}
               </NavLink>
               <NavLink
                 to="/admin/foods"
-                onClick={closeSidebar}
+                title="Food Management"
                 className={({ isActive }) =>
-                  `sidebar-link${isActive ? ' sidebar-link--active' : ''}`
+                  `tp-rail__link${isActive ? ' tp-rail__link--active' : ''}`
                 }
               >
                 <Database size={18} aria-hidden="true" />
-                <span>Food Management</span>
+                {!railCollapsed && <span>Foods DB</span>}
               </NavLink>
             </div>
           )}
 
-          <div className="sidebar-group">
-            <span className="sidebar-group__label">Account</span>
+          <div className="tp-rail__group">
+            {!railCollapsed && <span className="tp-rail__label">Account</span>}
             <NavLink
               to="/profile"
-              onClick={closeSidebar}
+              title="Profile"
               className={({ isActive }) =>
-                `sidebar-link${isActive ? ' sidebar-link--active' : ''}`
+                `tp-rail__link${isActive ? ' tp-rail__link--active' : ''}`
               }
             >
               <UserCircle size={18} aria-hidden="true" />
-              <span>Profile</span>
+              {!railCollapsed && <span>Profile</span>}
             </NavLink>
           </div>
         </nav>
 
-        <div className="sidebar-footer">
-          <div className="sidebar-user">
-            <div className="sidebar-user__avatar" aria-hidden="true">
-              {avatarInitial}
+        <div className="tp-rail__footer">
+          <button
+            type="button"
+            className="tp-rail__theme-btn"
+            onClick={toggleTheme}
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to Jamun dark mode'}
+            title={isDark ? 'Light mode' : 'Jamun dark mode'}
+          >
+            {isDark ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+            {!railCollapsed && <span>{isDark ? 'Light mode' : 'Jamun dark'}</span>}
+          </button>
+
+          {!railCollapsed && (
+            <div className="tp-rail__user">
+              <div className="tp-rail__avatar" aria-hidden="true">
+                {avatarInitial}
+              </div>
+              <div className="tp-rail__user-info">
+                <span className="tp-rail__user-email">{user?.email || 'Member'}</span>
+                <span className="tp-rail__user-role">{user?.role || 'user'}</span>
+              </div>
             </div>
-            <div className="sidebar-user__info">
-              <span className="sidebar-user__email">{user?.email || 'Member'}</span>
-              <span className="sidebar-user__role">{user?.role || 'user'}</span>
-            </div>
-          </div>
+          )}
 
           <button
             type="button"
-            className="sidebar-logout"
+            className="tp-rail__logout"
             onClick={handleLogout}
+            title="Log out"
           >
             <LogOut size={16} aria-hidden="true" />
-            <span>Log out</span>
+            {!railCollapsed && <span>Log out</span>}
           </button>
         </div>
       </aside>
 
-      <div className="shell-body">
-        <header className="shell-topbar">
-          <div className="topbar-left">
-            <button
-              type="button"
-              className="topbar-menu-btn"
-              onClick={() => setSidebarOpen(true)}
-              aria-label="Open navigation menu"
+      {/* Main Content */}
+      <div className="tp-shell__body">
+        <header className="tp-topbar">
+          <div className="tp-topbar__left">
+            <NavLink
+              to={isAdmin ? '/admin' : '/dashboard'}
+              className="tp-topbar__mobile-brand"
+              aria-label="Nutrify Home"
             >
-              <Menu size={20} />
-            </button>
+              <NutrifyMark size={30} />
+            </NavLink>
 
-            {sidebarCollapsed && (
-              <button
-                type="button"
-                className="topbar-sidebar-toggle"
-                onClick={toggleDesktopSidebar}
-                aria-label="Open sidebar"
-                aria-expanded={false}
-                title="Open sidebar"
-              >
-                <PanelLeftOpen size={17} />
-                <span>Menu</span>
-              </button>
-            )}
-
-            <nav className="topbar-breadcrumb" aria-label="Breadcrumb">
-              <span className="topbar-breadcrumb__section">{pageMeta.section}</span>
+            <nav className="tp-topbar__crumb" aria-label="Breadcrumb">
+              <span className="tp-topbar__section">{pageMeta.section}</span>
               <ChevronRight size={14} aria-hidden="true" />
-              <span className="topbar-breadcrumb__current">{pageMeta.title}</span>
+              <span className="tp-topbar__title">{pageMeta.title}</span>
             </nav>
           </div>
 
-          <NavLink to="/profile" className="topbar-profile">
-            <span className="topbar-profile__avatar" aria-hidden="true">
-              {avatarInitial}
-            </span>
-            <span className="topbar-profile__email">{user?.email || 'Member'}</span>
-            <span className="topbar-profile__role">{user?.role || 'user'}</span>
-          </NavLink>
+          <div className="tp-topbar__right">
+            <button
+              type="button"
+              className="tp-topbar__icon-btn tp-topbar__mobile-only"
+              onClick={toggleTheme}
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to Jamun dark mode'}
+            >
+              {isDark ? <Sun size={17} /> : <Moon size={17} />}
+            </button>
+
+            <NavLink to="/profile" className="tp-topbar__profile">
+              <span className="tp-topbar__avatar" aria-hidden="true">
+                {avatarInitial}
+              </span>
+              <span className="tp-topbar__email">{user?.email || 'Member'}</span>
+              <span className="tp-topbar__role">{user?.role || 'user'}</span>
+            </NavLink>
+
+            <button
+              type="button"
+              className="tp-topbar__icon-btn tp-topbar__mobile-only"
+              onClick={handleLogout}
+              aria-label="Log out"
+            >
+              <LogOut size={17} />
+            </button>
+          </div>
         </header>
 
-        <main className="shell-main">{children}</main>
+        <main className="tp-shell__main">
+          <motion.div
+            key={location.pathname}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {children}
+          </motion.div>
+        </main>
       </div>
+
+      {/* Mobile Floating Admin Popover */}
+      {isAdmin && adminSheetOpen && (
+        <>
+          <div
+            className="tp-dock-scrim"
+            onClick={() => setAdminSheetOpen(false)}
+            aria-hidden="true"
+          />
+          <div className="tp-admin-popover" role="dialog" aria-label="Admin navigation">
+            <div className="tp-admin-popover__head">
+              <span>Admin Console</span>
+              <button
+                type="button"
+                className="tp-admin-popover__close"
+                onClick={() => setAdminSheetOpen(false)}
+                aria-label="Close admin menu"
+              >
+                <X size={15} />
+              </button>
+            </div>
+            <NavLink
+              to="/admin"
+              end
+              onClick={() => setAdminSheetOpen(false)}
+              className={({ isActive }) =>
+                `tp-admin-popover__link${isActive ? ' tp-admin-popover__link--active' : ''}`
+              }
+            >
+              <ShieldCheck size={16} />
+              <span>Overview</span>
+            </NavLink>
+            <NavLink
+              to="/admin/users"
+              onClick={() => setAdminSheetOpen(false)}
+              className={({ isActive }) =>
+                `tp-admin-popover__link${isActive ? ' tp-admin-popover__link--active' : ''}`
+              }
+            >
+              <Users size={16} />
+              <span>Users</span>
+            </NavLink>
+            <NavLink
+              to="/admin/foods"
+              onClick={() => setAdminSheetOpen(false)}
+              className={({ isActive }) =>
+                `tp-admin-popover__link${isActive ? ' tp-admin-popover__link--active' : ''}`
+              }
+            >
+              <Database size={16} />
+              <span>Foods DB</span>
+            </NavLink>
+          </div>
+        </>
+      )}
+
+      {/* Mobile Floating Dock */}
+      <nav className="tp-dock" aria-label="Mobile navigation">
+        <NavLink
+          to="/dashboard"
+          className={({ isActive }) =>
+            `tp-dock__item${isActive ? ' tp-dock__item--active' : ''}`
+          }
+        >
+          <LayoutDashboard size={19} aria-hidden="true" />
+          <span>Thali</span>
+        </NavLink>
+        <NavLink
+          to="/foods"
+          className={({ isActive }) =>
+            `tp-dock__item${isActive ? ' tp-dock__item--active' : ''}`
+          }
+        >
+          <Utensils size={19} aria-hidden="true" />
+          <span>Foods</span>
+        </NavLink>
+        <NavLink
+          to="/track"
+          className={({ isActive }) =>
+            `tp-dock__item${isActive ? ' tp-dock__item--active' : ''}`
+          }
+        >
+          <CalendarDays size={19} aria-hidden="true" />
+          <span>Track</span>
+        </NavLink>
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={() => setAdminSheetOpen((prev) => !prev)}
+            className={`tp-dock__item${isAdminRoute ? ' tp-dock__item--active' : ''}`}
+            aria-expanded={adminSheetOpen}
+          >
+            <ShieldCheck size={19} aria-hidden="true" />
+            <span>Admin</span>
+          </button>
+        )}
+        <NavLink
+          to="/profile"
+          className={({ isActive }) =>
+            `tp-dock__item${isActive ? ' tp-dock__item--active' : ''}`
+          }
+        >
+          <UserCircle size={19} aria-hidden="true" />
+          <span>You</span>
+        </NavLink>
+      </nav>
     </div>
   );
 }

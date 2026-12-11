@@ -1,43 +1,53 @@
 :root {
-  /* Core Nutrify Palette */
-  --color-primary: #1b4332;
-  --color-deep: #143325;
-  --color-sage: #a9c5a5;
-  --color-soft-sage: #e6efe5;
-  --color-cream: #f7f5ee;
-  --color-surface: #ffffff;
-  --color-surface-warm: #fcfbf8;
-  --color-charcoal: #1a231e;
-  --color-muted: #525e56;
-  --color-muted-dark: #37433c;
-  --color-lime: #d9ed92;
-  --color-lime-soft: #eef5d6;
+  /* Thali Pop Core Palette */
+  --tp-ink: #17123A;
+  --tp-ultramarine: #3038E8;
+  --tp-chilli: #FF4A2E;
+  --tp-mango: #FFB703;
+  --tp-coriander: #0F9D62;
+  --tp-lassi: #FFE1EA;
+  --tp-white: #FFFFFF;
+  --tp-jamun: #1B0F33;
 
-  /* Supporting Semantic Tokens */
-  --color-border: rgba(19, 46, 34, 0.11);
-  --color-border-strong: rgba(19, 46, 34, 0.22);
-  --color-danger: #b42318;
-  --color-danger-bg: #fef3f2;
-  --color-danger-border: #fecdca;
-  --color-success: #1b653c;
-  --color-success-bg: #ecfdf3;
-  --color-success-border: #abefc6;
-  --color-amber: #d4a74a;
+  /* Semantic Light Tokens (White Base) */
+  --bg-canvas: #FFFFFF;
+  --bg-surface: #FFFFFF;
+  --bg-surface-soft: #FFE1EA;
+  --bg-surface-subtle: #F6F5FF;
+  --text-primary: #17123A;
+  --text-muted: #4A446E;
+  --text-on-ultramarine: #FFFFFF;
+  --text-on-accent: #17123A;
 
-  /* Typography System */
-  --font-display: 'Fraunces', Georgia, serif;
-  --font-heading: 'Bricolage Grotesque', 'Plus Jakarta Sans', system-ui, sans-serif;
-  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --border-ink: #17123A;
+  --shadow-ink: #17123A;
 
-  /* Radii & Shadows */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 22px;
-  --shadow-xs: 0 1px 3px rgba(19, 46, 34, 0.05);
-  --shadow-sm: 0 6px 18px rgba(19, 46, 34, 0.06);
-  --shadow-md: 0 14px 32px rgba(19, 46, 34, 0.09);
-  --shadow-lg: 0 26px 56px rgba(19, 46, 34, 0.14);
+  /* Typography */
+  --font-display: 'Dela Gothic One', system-ui, sans-serif;
+  --font-sans: 'Figtree', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Shape Language */
+  --border-width: 2px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+  --shadow-offset: 4px 4px 0 var(--shadow-ink);
+  --shadow-offset-sm: 3px 3px 0 var(--shadow-ink);
+  --shadow-offset-pressed: 1px 1px 0 var(--shadow-ink);
+}
+
+[data-theme='dark'] {
+  /* Jamun Dark Mode */
+  --bg-canvas: #1B0F33;
+  --bg-surface: #251645;
+  --bg-surface-soft: #33205C;
+  --bg-surface-subtle: #2B1A4E;
+  --text-primary: #FFF8FB;
+  --text-muted: #D5C8F2;
+  --text-on-ultramarine: #FFFFFF;
+  --text-on-accent: #17123A;
+
+  --border-ink: #FFE1EA;
+  --shadow-ink: #0B0518;
 }

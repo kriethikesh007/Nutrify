@@ -42,15 +42,25 @@ export async function addFoodTrack({ userId, foodId, date, quantity }) {
   };
 }
 
+const tracksInFlight = new Map();
+
 /**
  * GET /mytracks/:id
  * Returns all tracking records for a user.
  */
 export async function getMyTracks(userId) {
-  const data = await apiRequest(`/api/tracks/mytracks/${encodeURIComponent(userId)}`, {
+  const key = `all:${userId}`;
+  if (tracksInFlight.has(key)) return tracksInFlight.get(key);
+
+  const req = apiRequest(`/api/tracks/mytracks/${encodeURIComponent(userId)}`, {
     method: 'GET',
-  });
-  return Array.isArray(data) ? data : [];
+  })
+    .then((data) => (Array.isArray(data) ? data : []))
+    .finally(() => {
+      tracksInFlight.delete(key);
+    });
+  tracksInFlight.set(key, req);
+  return req;
 }
 
 /**
@@ -58,11 +68,19 @@ export async function getMyTracks(userId) {
  * `:date` is passed as YYYY-MM-DD so backend `new Date(req.params.date)` parses reliably.
  */
 export async function getMyTracksByDate(userId, isoDate) {
-  const data = await apiRequest(
+  const key = `date:${userId}:${isoDate}`;
+  if (tracksInFlight.has(key)) return tracksInFlight.get(key);
+
+  const req = apiRequest(
     `/api/tracks/mytracks/${encodeURIComponent(userId)}/${encodeURIComponent(isoDate)}`,
     { method: 'GET' }
-  );
-  return Array.isArray(data) ? data : [];
+  )
+    .then((data) => (Array.isArray(data) ? data : []))
+    .finally(() => {
+      tracksInFlight.delete(key);
+    });
+  tracksInFlight.set(key, req);
+  return req;
 }
 
 /**

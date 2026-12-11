@@ -19,6 +19,9 @@ export function decodeTokenUser(token) {
     );
     const decoded = JSON.parse(jsonPayload);
     if (!decoded?.id) return null;
+    if (typeof decoded.exp === 'number' && decoded.exp * 1000 <= Date.now()) {
+      return null;
+    }
     return {
       id: decoded.id,
       email: decoded.email || '',
@@ -102,10 +105,17 @@ export async function registerUser({
   };
 }
 
+let usersInFlight = null;
+
 /**
  * GET /users (Admin only)
  */
 export async function getAllUsers() {
-  const data = await apiRequest('/api/users/users', { method: 'GET' });
-  return Array.isArray(data) ? data : [];
+  if (usersInFlight) return usersInFlight;
+  usersInFlight = apiRequest('/api/users/users', { method: 'GET' })
+    .then((data) => (Array.isArray(data) ? data : []))
+    .finally(() => {
+      usersInFlight = null;
+    });
+  return usersInFlight;
 }

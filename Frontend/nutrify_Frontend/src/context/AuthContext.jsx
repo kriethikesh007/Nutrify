@@ -15,7 +15,14 @@ import {
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [token, setToken] = useState(() => getStoredToken());
+  const [token, setToken] = useState(() => {
+    const stored = getStoredToken();
+    if (stored && !decodeTokenUser(stored)) {
+      clearStoredToken();
+      return null;
+    }
+    return stored;
+  });
 
   const user = useMemo(() => decodeTokenUser(token), [token]);
   const isAuthenticated = Boolean(token && user);

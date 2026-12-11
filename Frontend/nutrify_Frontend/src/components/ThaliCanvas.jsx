@@ -358,6 +358,13 @@ function ThaliAssembly({
   const papadTex = useMemo(() => createPapadTexture(), []);
 
   useEffect(() => {
+    return () => {
+      rotiTex.dispose();
+      papadTex.dispose();
+    };
+  }, [rotiTex, papadTex]);
+
+  useEffect(() => {
     if (spinSuccess && !didSpinRef.current) {
       didSpinRef.current = true;
       spinProgressRef.current = 0.001;

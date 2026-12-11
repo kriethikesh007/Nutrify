@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import AppLayout from './components/AppLayout';
@@ -145,15 +145,7 @@ function App() {
         <AuthProvider>
           <ToastProvider>
             <BrowserRouter>
-              <Suspense
-                fallback={
-                  <div style={{ padding: '48px 24px', textAlign: 'center', color: 'var(--text-muted)' }}>
-                    Loading Nutrify...
-                  </div>
-                }
-              >
-                <AppRoutes />
-              </Suspense>
+              <AppRoutes />
             </BrowserRouter>
           </ToastProvider>
         </AuthProvider>

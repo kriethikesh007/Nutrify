@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Eye, EyeOff, Lock, Mail, Moon, Sun } from 'lucide-react';
 import LoginVisual from '../components/LoginVisual';
 import { useAuth } from '../context/AuthContext';
@@ -27,7 +27,6 @@ function validateCredentials({ email, password }) {
 }
 
 function LoginPage() {
-  const navigate = useNavigate();
   const { setSessionToken } = useAuth();
   const { isDark, toggleTheme } = useTheme();
   const navTimerRef = useRef(null);
@@ -79,8 +78,8 @@ function LoginPage() {
       const result = await loginUser({ email, password });
       setSpinSuccess(true);
       navTimerRef.current = setTimeout(() => {
+        // Setting the session token lets PublicOnlyRoute redirect once to /admin or /dashboard
         setSessionToken(result.token);
-        navigate('/dashboard', { replace: true });
       }, 480);
     } catch (error) {
       setShakeKey((k) => k + 1);

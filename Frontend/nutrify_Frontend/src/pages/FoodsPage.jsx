@@ -6,15 +6,25 @@ import {
   useDeferredValue,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
+import { Plus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import {
   getAllFoods,
   getCachedFoods,
   invalidateFoodsCache,
   searchFoodsByName,
 } from '../services/foodService';
+import {
+  addFoodTrack,
+  getMyTracksByDate,
+  getTodayIsoDate,
+} from '../services/trackService';
+import { fireFirstMealConfetti } from '../utils/celebrate';
 import './AppPages.css';
 
 const AddFoodModal = lazy(() => import('../components/AddFoodModal'));
@@ -23,12 +33,40 @@ const FoodDetailModal = lazy(() => import('../components/FoodDetailModal'));
 const PAGE_SIZE = 12;
 const NAME_COLLATOR = new Intl.Collator(undefined, { sensitivity: 'base' });
 
-const FoodCard = memo(function FoodCard({ food, onSelect }) {
+const FoodCard = memo(function FoodCard({
+  food,
+  onSelect,
+  onQuickAdd,
+  isAddingId,
+  reducedMotion,
+}) {
+  const cardRef = useRef(null);
   const [imgError, setImgError] = useState(false);
   const isVeg = food.foodType === 'Vegetarian';
+  const isAdding = isAddingId === food._id;
+
+  const handlePointerMove = (e) => {
+    if (reducedMotion || e.pointerType !== 'mouse' || !cardRef.current) return;
+    const rect = cardRef.current.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width - 0.5;
+    const py = (e.clientY - rect.top) / rect.height - 0.5;
+    cardRef.current.style.setProperty('--tilt-x', `${(-py * 7).toFixed(2)}deg`);
+    cardRef.current.style.setProperty('--tilt-y', `${(px * 7).toFixed(2)}deg`);
+  };
+
+  const handlePointerLeave = () => {
+    if (!cardRef.current) return;
+    cardRef.current.style.setProperty('--tilt-x', '0deg');
+    cardRef.current.style.setProperty('--tilt-y', '0deg');
+  };
 
   return (
-    <article className="food-card">
+    <article
+      ref={cardRef}
+      className="food-card food-card--tilt"
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+    >
       <div className="food-card__media">
         {!imgError && food.image ? (
           <img
@@ -87,13 +125,24 @@ const FoodCard = memo(function FoodCard({ food, onSelect }) {
           </div>
         </div>
 
-        <button
-          type="button"
-          className="food-card__btn"
-          onClick={() => onSelect(food)}
-        >
-          View Nutrition &amp; Track
-        </button>
+        <div className="food-card__actions">
+          <button
+            type="button"
+            className="food-card__btn food-card__btn--detail"
+            onClick={() => onSelect(food)}
+          >
+            Details
+          </button>
+          <button
+            type="button"
+            className="food-card__btn food-card__btn--add"
+            onClick={(e) => onQuickAdd(food, e.currentTarget)}
+            disabled={isAdding}
+          >
+            <Plus size={14} aria-hidden="true" />
+            <span>{isAdding ? 'Adding...' : 'Quick Add'}</span>
+          </button>
+        </div>
       </div>
     </article>
   );
@@ -119,18 +168,24 @@ function FoodsSkeletonGrid() {
 
 function FoodsPage() {
   const { user } = useAuth();
+  const { showToast } = useToast();
+  const reducedMotion = useReducedMotion();
+  const todayIso = useMemo(() => getTodayIsoDate(), []);
+
   const initialCached = getCachedFoods();
   const [foods, setFoods] = useState(() => initialCached || []);
   const [searchQuery, setSearchQuery] = useState('');
   const deferredQuery = useDeferredValue(searchQuery);
   const [typeFilter, setTypeFilter] = useState('All');
+  const [categoryFilter, setCategoryFilter] = useState('All');
   const [sortBy, setSortBy] = useState('name-asc');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [isLoading, setIsLoading] = useState(() => !initialCached);
   const [error, setError] = useState('');
   const [selectedFood, setSelectedFood] = useState(null);
   const [showAddModal, setShowAddModal] = useState(false);
-
+  const [addingId, setAddingId] = useState(null);
+  const [flyingBadge, setFlyingBadge] = useState(null);
   const [reloadTick, setReloadTick] = useState(0);
 
   const loadAllFoods = useCallback((force = false) => {
@@ -177,6 +232,14 @@ function FoodsPage() {
     };
   }, [reloadTick]);
 
+  const categories = useMemo(() => {
+    const set = new Set();
+    for (const f of foods) {
+      if (f.category) set.add(f.category);
+    }
+    return ['All', ...Array.from(set).sort((a, b) => NAME_COLLATOR.compare(a, b))];
+  }, [foods]);
+
   const handleSearch = async (event) => {
     event.preventDefault();
     if (foods.length > 0) {
@@ -199,21 +262,54 @@ function FoodsPage() {
   const handleResetSearch = () => {
     setSearchQuery('');
     setTypeFilter('All');
+    setCategoryFilter('All');
     setVisibleCount(PAGE_SIZE);
     if (!getCachedFoods()) {
       loadAllFoods(false);
     }
   };
 
-  const handleTypeFilter = (type) => {
-    setTypeFilter(type);
-    setVisibleCount(PAGE_SIZE);
-  };
+  const handleQuickAdd = useCallback(
+    async (food, buttonEl) => {
+      if (!user?.id) return;
+      setAddingId(food._id);
+
+      if (!reducedMotion && buttonEl) {
+        const rect = buttonEl.getBoundingClientRect();
+        setFlyingBadge({
+          id: `${food._id}-${Date.now()}`,
+          name: food.name,
+          x: rect.left + rect.width / 2,
+          y: rect.top,
+        });
+      }
+
+      try {
+        const existingToday = await getMyTracksByDate(user.id, todayIso).catch(() => []);
+        await addFoodTrack({
+          userId: user.id,
+          foodId: food._id,
+          date: todayIso,
+          quantity: 1,
+        });
+        if (existingToday.length === 0) {
+          fireFirstMealConfetti(todayIso);
+        }
+        showToast(`Added ${food.name} to today's thali`);
+      } catch (err) {
+        showToast(err.message || 'Failed to add food.', 'error');
+      } finally {
+        setAddingId(null);
+      }
+    },
+    [user, todayIso, reducedMotion, showToast]
+  );
 
   const filteredFoods = useMemo(() => {
     const needle = deferredQuery.trim().toLowerCase();
     const base = foods.filter((f) => {
       if (typeFilter !== 'All' && f.foodType !== typeFilter) return false;
+      if (categoryFilter !== 'All' && f.category !== categoryFilter) return false;
       if (!needle) return true;
       return (
         (f.name || '').toLowerCase().includes(needle) ||
@@ -233,7 +329,7 @@ function FoodsPage() {
       default:
         return copy.sort((a, b) => NAME_COLLATOR.compare(a.name || '', b.name || ''));
     }
-  }, [foods, deferredQuery, typeFilter, sortBy]);
+  }, [foods, deferredQuery, typeFilter, categoryFilter, sortBy]);
 
   const visibleFoods = useMemo(
     () => filteredFoods.slice(0, visibleCount),
@@ -244,12 +340,35 @@ function FoodsPage() {
 
   return (
     <div>
+      {flyingBadge && !reducedMotion && (
+        <motion.div
+          key={flyingBadge.id}
+          className="flying-food-badge"
+          initial={{
+            left: flyingBadge.x,
+            top: flyingBadge.y,
+            opacity: 1,
+            scale: 1,
+          }}
+          animate={{
+            left: 90,
+            top: 84,
+            opacity: 0,
+            scale: 0.45,
+          }}
+          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+          onAnimationComplete={() => setFlyingBadge(null)}
+          aria-hidden="true"
+        >
+          + {flyingBadge.name}
+        </motion.div>
+      )}
+
       <div className="page-head">
         <div>
-          <span className="page-head__eyebrow">Food Database</span>
-          <h1 className="page-head__title">Explore Foods</h1>
+          <h1 className="page-head__title">Pick a dish</h1>
           <p className="page-head__subtitle">
-            Search foods, inspect full macro &amp; micronutrient profiles, and log meals.
+            Search Indian dishes &amp; everyday staples, check macros, and add to today&apos;s thali.
           </p>
         </div>
 
@@ -269,7 +388,7 @@ function FoodsPage() {
           <input
             type="search"
             className="foods-search__input"
-            placeholder="Search foods by name or category (e.g. Oats, Apple, Paneer)..."
+            placeholder="Search foods by name or category (e.g. Dal, Paneer, Rice)..."
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
@@ -280,7 +399,7 @@ function FoodsPage() {
           <button type="submit" className="page-btn">
             Search
           </button>
-          {searchQuery && (
+          {(searchQuery || typeFilter !== 'All' || categoryFilter !== 'All') && (
             <button
               type="button"
               className="page-btn page-btn--secondary"
@@ -299,7 +418,10 @@ function FoodsPage() {
               className={`filter-pill${
                 typeFilter === type ? ' filter-pill--active' : ''
               }`}
-              onClick={() => handleTypeFilter(type)}
+              onClick={() => {
+                setTypeFilter(type);
+                setVisibleCount(PAGE_SIZE);
+              }}
             >
               {type}
             </button>
@@ -319,6 +441,26 @@ function FoodsPage() {
         </select>
       </div>
 
+      {categories.length > 1 && (
+        <div className="category-chips-row" role="group" aria-label="Filter by category">
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              className={`category-chip${
+                categoryFilter === cat ? ' category-chip--active' : ''
+              }`}
+              onClick={() => {
+                setCategoryFilter(cat);
+                setVisibleCount(PAGE_SIZE);
+              }}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+      )}
+
       {isLoading ? (
         <FoodsSkeletonGrid />
       ) : error ? (
@@ -331,7 +473,7 @@ function FoodsPage() {
         </div>
       ) : filteredFoods.length === 0 ? (
         <div className="state-box">
-          <p className="state-box__title">No matching foods found</p>
+          <p className="state-box__title">No matching dishes found</p>
           <p className="state-box__desc">
             Try a different search term or reset your filters.
           </p>
@@ -347,7 +489,14 @@ function FoodsPage() {
         <>
           <div className="foods-grid">
             {visibleFoods.map((food) => (
-              <FoodCard key={food._id} food={food} onSelect={setSelectedFood} />
+              <FoodCard
+                key={food._id}
+                food={food}
+                onSelect={setSelectedFood}
+                onQuickAdd={handleQuickAdd}
+                isAddingId={addingId}
+                reducedMotion={Boolean(reducedMotion)}
+              />
             ))}
           </div>
 
@@ -371,6 +520,7 @@ function FoodsPage() {
             key={selectedFood._id}
             food={selectedFood}
             onClose={() => setSelectedFood(null)}
+            onTracked={() => fireFirstMealConfetti(todayIso)}
           />
         </Suspense>
       )}

@@ -283,12 +283,68 @@ function SteelKatori({ children }) {
   );
 }
 
+function DropMorsel({ dropMacro, dropKey, reducedMotion }) {
+  const ref = useRef(null);
+  const startRef = useRef(0);
+
+  useEffect(() => {
+    if (dropKey > 0 && dropMacro) {
+      startRef.current = performance.now();
+    }
+  }, [dropKey, dropMacro]);
+
+  const targetPos = useMemo(() => {
+    if (dropMacro === 'protein') return [-1.26, 0.42, -1.08];
+    if (dropMacro === 'carbs') return [0, 0.52, 0.12];
+    return [1.16, 0.38, 1.42];
+  }, [dropMacro]);
+
+  const color =
+    dropMacro === 'protein'
+      ? '#0F9D62'
+      : dropMacro === 'carbs'
+        ? '#FFB703'
+        : '#FF4A2E';
+
+  useFrame(() => {
+    if (!ref.current) return;
+    if (reducedMotion || !dropMacro || startRef.current === 0) {
+      ref.current.visible = false;
+      return;
+    }
+    const elapsed = (performance.now() - startRef.current) / 1000;
+    if (elapsed < 0.85) {
+      ref.current.visible = true;
+      const t = Math.min(1, elapsed / 0.55);
+      const bounce = Math.abs(Math.sin(t * Math.PI * 2.4)) * (1 - t) * 0.45;
+      ref.current.position.set(
+        targetPos[0],
+        THREE.MathUtils.lerp(2.4, targetPos[1], t) + bounce,
+        targetPos[2]
+      );
+    } else {
+      ref.current.visible = false;
+      startRef.current = 0;
+    }
+  });
+
+  return (
+    <mesh ref={ref} visible={false} castShadow>
+      <sphereGeometry args={[0.18, 16, 16]} />
+      <meshPhysicalMaterial color={color} roughness={0.25} clearcoat={0.6} />
+    </mesh>
+  );
+}
+
 function ThaliAssembly({
   focusField,
   lidClosed,
   spinSuccess,
   shakeKey,
   highlightedMacro,
+  isEmpty,
+  dropMacro,
+  dropKey,
   reducedMotion,
 }) {
   const rootRef = useRef(null);
@@ -386,21 +442,25 @@ function ThaliAssembly({
       </mesh>
 
       {/* Centre: Rice mound + curry leaf + steam */}
-      <DishWrapper
-        id="rice"
-        label="Steamed Rice"
-        macroTag="carbs"
-        position={[0, 0.08, 0.12]}
-        delay={0.05}
-        hoveredId={hoveredId}
-        setHoveredId={setHoveredId}
-        highlightedMacro={highlightedMacro}
-        reducedMotion={reducedMotion}
-        tooltipY={0.82}
-      >
-        <RiceMound />
-      </DishWrapper>
-      <SteamWisps position={[0, 0.1, 0.12]} reducedMotion={reducedMotion} />
+      {!isEmpty && (
+        <>
+          <DishWrapper
+            id="rice"
+            label="Steamed Rice"
+            macroTag="carbs"
+            position={[0, 0.08, 0.12]}
+            delay={0.05}
+            hoveredId={hoveredId}
+            setHoveredId={setHoveredId}
+            highlightedMacro={highlightedMacro}
+            reducedMotion={reducedMotion}
+            tooltipY={0.82}
+          >
+            <RiceMound />
+          </DishWrapper>
+          <SteamWisps position={[0, 0.1, 0.12]} reducedMotion={reducedMotion} />
+        </>
+      )}
 
       {/* Katori 1: Yellow Dal with red chilli & coriander tadka */}
       <DishWrapper
@@ -415,27 +475,31 @@ function ThaliAssembly({
         reducedMotion={reducedMotion}
       >
         <SteelKatori>
-          <mesh position={[0, 0.25, 0]}>
-            <cylinderGeometry args={[0.42, 0.36, 0.14, 28]} />
-            <meshPhysicalMaterial color="#FFB703" roughness={0.22} clearcoat={0.65} />
-          </mesh>
-          {/* Red chilli tadka */}
-          <mesh position={[0.08, 0.33, 0.04]} rotation={[0.2, 0.6, 1.3]}>
-            <capsuleGeometry args={[0.032, 0.14, 4, 8]} />
-            <meshPhysicalMaterial color="#FF4A2E" roughness={0.25} clearcoat={0.5} />
-          </mesh>
-          {/* Coriander tadka leaves */}
-          <mesh position={[-0.1, 0.33, -0.05]} scale={[1.2, 0.3, 0.8]}>
-            <sphereGeometry args={[0.055, 10, 8]} />
-            <meshPhysicalMaterial color="#0F9D62" roughness={0.28} clearcoat={0.4} />
-          </mesh>
-          <mesh position={[-0.02, 0.33, 0.12]} scale={[1.1, 0.3, 0.7]}>
-            <sphereGeometry args={[0.045, 10, 8]} />
-            <meshPhysicalMaterial color="#0F9D62" roughness={0.28} clearcoat={0.4} />
-          </mesh>
+          {!isEmpty && (
+            <>
+              <mesh position={[0, 0.25, 0]}>
+                <cylinderGeometry args={[0.42, 0.36, 0.14, 28]} />
+                <meshPhysicalMaterial color="#FFB703" roughness={0.22} clearcoat={0.65} />
+              </mesh>
+              {/* Red chilli tadka */}
+              <mesh position={[0.08, 0.33, 0.04]} rotation={[0.2, 0.6, 1.3]}>
+                <capsuleGeometry args={[0.032, 0.14, 4, 8]} />
+                <meshPhysicalMaterial color="#FF4A2E" roughness={0.25} clearcoat={0.5} />
+              </mesh>
+              {/* Coriander tadka leaves */}
+              <mesh position={[-0.1, 0.33, -0.05]} scale={[1.2, 0.3, 0.8]}>
+                <sphereGeometry args={[0.055, 10, 8]} />
+                <meshPhysicalMaterial color="#0F9D62" roughness={0.28} clearcoat={0.4} />
+              </mesh>
+              <mesh position={[-0.02, 0.33, 0.12]} scale={[1.1, 0.3, 0.7]}>
+                <sphereGeometry args={[0.045, 10, 8]} />
+                <meshPhysicalMaterial color="#0F9D62" roughness={0.28} clearcoat={0.4} />
+              </mesh>
+            </>
+          )}
         </SteelKatori>
       </DishWrapper>
-      <SteamWisps position={[-1.26, 0.05, -1.08]} reducedMotion={reducedMotion} />
+      {!isEmpty && <SteamWisps position={[-1.26, 0.05, -1.08]} reducedMotion={reducedMotion} />}
 
       {/* Katori 2: Paneer cubes in orange-red gravy */}
       <DishWrapper
@@ -450,23 +514,27 @@ function ThaliAssembly({
         reducedMotion={reducedMotion}
       >
         <SteelKatori>
-          <mesh position={[0, 0.25, 0]}>
-            <cylinderGeometry args={[0.42, 0.36, 0.14, 28]} />
-            <meshPhysicalMaterial color="#E64A26" roughness={0.22} clearcoat={0.65} />
-          </mesh>
-          {/* Glossy paneer cubes */}
-          <mesh position={[-0.12, 0.32, -0.06]} rotation={[0.2, 0.4, 0.1]}>
-            <boxGeometry args={[0.16, 0.12, 0.16]} />
-            <meshPhysicalMaterial color="#FFF7E6" roughness={0.24} clearcoat={0.5} />
-          </mesh>
-          <mesh position={[0.13, 0.32, 0.04]} rotation={[-0.1, -0.5, 0.2]}>
-            <boxGeometry args={[0.15, 0.12, 0.15]} />
-            <meshPhysicalMaterial color="#FFF7E6" roughness={0.24} clearcoat={0.5} />
-          </mesh>
-          <mesh position={[0.0, 0.33, 0.14]} rotation={[0.1, 0.9, -0.1]}>
-            <boxGeometry args={[0.14, 0.11, 0.14]} />
-            <meshPhysicalMaterial color="#FFF7E6" roughness={0.24} clearcoat={0.5} />
-          </mesh>
+          {!isEmpty && (
+            <>
+              <mesh position={[0, 0.25, 0]}>
+                <cylinderGeometry args={[0.42, 0.36, 0.14, 28]} />
+                <meshPhysicalMaterial color="#E64A26" roughness={0.22} clearcoat={0.65} />
+              </mesh>
+              {/* Glossy paneer cubes */}
+              <mesh position={[-0.12, 0.32, -0.06]} rotation={[0.2, 0.4, 0.1]}>
+                <boxGeometry args={[0.16, 0.12, 0.16]} />
+                <meshPhysicalMaterial color="#FFF7E6" roughness={0.24} clearcoat={0.5} />
+              </mesh>
+              <mesh position={[0.13, 0.32, 0.04]} rotation={[-0.1, -0.5, 0.2]}>
+                <boxGeometry args={[0.15, 0.12, 0.15]} />
+                <meshPhysicalMaterial color="#FFF7E6" roughness={0.24} clearcoat={0.5} />
+              </mesh>
+              <mesh position={[0.0, 0.33, 0.14]} rotation={[0.1, 0.9, -0.1]}>
+                <boxGeometry args={[0.14, 0.11, 0.14]} />
+                <meshPhysicalMaterial color="#FFF7E6" roughness={0.24} clearcoat={0.5} />
+              </mesh>
+            </>
+          )}
         </SteelKatori>
       </DishWrapper>
 
@@ -483,157 +551,165 @@ function ThaliAssembly({
         reducedMotion={reducedMotion}
       >
         <SteelKatori>
-          <mesh position={[0, 0.25, 0]}>
-            <cylinderGeometry args={[0.42, 0.36, 0.14, 28]} />
-            <meshPhysicalMaterial color="#FFFDF7" roughness={0.18} clearcoat={0.75} />
-          </mesh>
-          {/* Pinch of red chilli powder */}
-          <mesh position={[0, 0.325, 0]} scale={[1.2, 0.4, 1.2]}>
-            <sphereGeometry args={[0.075, 12, 10]} />
-            <meshStandardMaterial color="#FF4A2E" roughness={0.65} />
-          </mesh>
+          {!isEmpty && (
+            <>
+              <mesh position={[0, 0.25, 0]}>
+                <cylinderGeometry args={[0.42, 0.36, 0.14, 28]} />
+                <meshPhysicalMaterial color="#FFFDF7" roughness={0.18} clearcoat={0.75} />
+              </mesh>
+              {/* Pinch of red chilli powder */}
+              <mesh position={[0, 0.325, 0]} scale={[1.2, 0.4, 1.2]}>
+                <sphereGeometry args={[0.075, 12, 10]} />
+                <meshStandardMaterial color="#FF4A2E" roughness={0.65} />
+              </mesh>
+            </>
+          )}
         </SteelKatori>
       </DishWrapper>
 
-      {/* Two folded rotis with brown char spots */}
-      <DishWrapper
-        id="roti"
-        label="2 Folded Rotis"
-        macroTag="carbs"
-        position={[-1.42, 0.09, 0.56]}
-        delay={0.38}
-        hoveredId={hoveredId}
-        setHoveredId={setHoveredId}
-        highlightedMacro={highlightedMacro}
-        reducedMotion={reducedMotion}
-      >
-        <group rotation={[0, 0.35, 0]}>
-          <mesh position={[0, 0.04, 0]} scale={[1.1, 0.24, 0.85]} castShadow>
-            <cylinderGeometry args={[0.68, 0.68, 0.16, 24, 1, false, 0, Math.PI]} />
-            <meshPhysicalMaterial map={rotiTex} roughness={0.48} clearcoat={0.2} />
-          </mesh>
-          <mesh position={[0.08, 0.1, 0.1]} rotation={[0.08, -0.35, 0]} scale={[1.1, 0.24, 0.85]} castShadow>
-            <cylinderGeometry args={[0.65, 0.65, 0.16, 24, 1, false, 0, Math.PI]} />
-            <meshPhysicalMaterial map={rotiTex} roughness={0.48} clearcoat={0.2} />
-          </mesh>
-        </group>
-      </DishWrapper>
+      {!isEmpty && (
+        <>
+          {/* Two folded rotis with brown char spots */}
+          <DishWrapper
+            id="roti"
+            label="2 Folded Rotis"
+            macroTag="carbs"
+            position={[-1.42, 0.09, 0.56]}
+            delay={0.38}
+            hoveredId={hoveredId}
+            setHoveredId={setHoveredId}
+            highlightedMacro={highlightedMacro}
+            reducedMotion={reducedMotion}
+          >
+            <group rotation={[0, 0.35, 0]}>
+              <mesh position={[0, 0.04, 0]} scale={[1.1, 0.24, 0.85]} castShadow>
+                <cylinderGeometry args={[0.68, 0.68, 0.16, 24, 1, false, 0, Math.PI]} />
+                <meshPhysicalMaterial map={rotiTex} roughness={0.48} clearcoat={0.2} />
+              </mesh>
+              <mesh position={[0.08, 0.1, 0.1]} rotation={[0.08, -0.35, 0]} scale={[1.1, 0.24, 0.85]} castShadow>
+                <cylinderGeometry args={[0.65, 0.65, 0.16, 24, 1, false, 0, Math.PI]} />
+                <meshPhysicalMaterial map={rotiTex} roughness={0.48} clearcoat={0.2} />
+              </mesh>
+            </group>
+          </DishWrapper>
 
-      {/* Papad */}
-      <DishWrapper
-        id="papad"
-        label="Roasted Papad"
-        macroTag="fats"
-        position={[1.45, 0.09, 0.32]}
-        delay={0.45}
-        hoveredId={hoveredId}
-        setHoveredId={setHoveredId}
-        highlightedMacro={highlightedMacro}
-        reducedMotion={reducedMotion}
-      >
-        <mesh rotation={[-0.08, 0.2, 0.12]} castShadow>
-          <cylinderGeometry args={[0.64, 0.64, 0.035, 28]} />
-          <meshPhysicalMaterial map={papadTex} roughness={0.42} clearcoat={0.25} />
-        </mesh>
-      </DishWrapper>
+          {/* Papad */}
+          <DishWrapper
+            id="papad"
+            label="Roasted Papad"
+            macroTag="fats"
+            position={[1.45, 0.09, 0.32]}
+            delay={0.45}
+            hoveredId={hoveredId}
+            setHoveredId={setHoveredId}
+            highlightedMacro={highlightedMacro}
+            reducedMotion={reducedMotion}
+          >
+            <mesh rotation={[-0.08, 0.2, 0.12]} castShadow>
+              <cylinderGeometry args={[0.64, 0.64, 0.035, 28]} />
+              <meshPhysicalMaterial map={papadTex} roughness={0.42} clearcoat={0.25} />
+            </mesh>
+          </DishWrapper>
 
-      {/* Gulab Jamun */}
-      <DishWrapper
-        id="gulab-jamun"
-        label="Gulab Jamun"
-        macroTag="fats"
-        position={[1.16, 0.1, 1.42]}
-        delay={0.52}
-        hoveredId={hoveredId}
-        setHoveredId={setHoveredId}
-        highlightedMacro={highlightedMacro}
-        reducedMotion={reducedMotion}
-      >
-        <group>
-          <mesh position={[0, 0.02, 0]}>
-            <cylinderGeometry args={[0.32, 0.32, 0.02, 24]} />
-            <meshPhysicalMaterial color="#D9822B" roughness={0.12} clearcoat={0.9} transparent opacity={0.8} />
-          </mesh>
-          <mesh position={[0, 0.22, 0]} castShadow>
-            <sphereGeometry args={[0.23, 24, 24]} />
-            <meshPhysicalMaterial color="#6D3219" roughness={0.18} clearcoat={0.85} />
-          </mesh>
-        </group>
-      </DishWrapper>
+          {/* Gulab Jamun */}
+          <DishWrapper
+            id="gulab-jamun"
+            label="Gulab Jamun"
+            macroTag="fats"
+            position={[1.16, 0.1, 1.42]}
+            delay={0.52}
+            hoveredId={hoveredId}
+            setHoveredId={setHoveredId}
+            highlightedMacro={highlightedMacro}
+            reducedMotion={reducedMotion}
+          >
+            <group>
+              <mesh position={[0, 0.02, 0]}>
+                <cylinderGeometry args={[0.32, 0.32, 0.02, 24]} />
+                <meshPhysicalMaterial color="#D9822B" roughness={0.12} clearcoat={0.9} transparent opacity={0.8} />
+              </mesh>
+              <mesh position={[0, 0.22, 0]} castShadow>
+                <sphereGeometry args={[0.23, 24, 24]} />
+                <meshPhysicalMaterial color="#6D3219" roughness={0.18} clearcoat={0.85} />
+              </mesh>
+            </group>
+          </DishWrapper>
 
-      {/* Spoon of Pickle */}
-      <DishWrapper
-        id="pickle"
-        label="Mango Pickle"
-        macroTag={null}
-        position={[-0.78, 0.1, 1.78]}
-        delay={0.58}
-        hoveredId={hoveredId}
-        setHoveredId={setHoveredId}
-        highlightedMacro={highlightedMacro}
-        reducedMotion={reducedMotion}
-      >
-        <group rotation={[0, -0.45, 0]}>
-          {/* Steel spoon handle + bowl */}
-          <mesh position={[-0.25, 0.04, 0]} rotation={[0, 0, 0.08]}>
-            <boxGeometry args={[0.55, 0.025, 0.07]} />
-            <meshStandardMaterial color="#EEF2F8" metalness={0.9} roughness={0.16} />
-          </mesh>
-          <mesh position={[0.08, 0.03, 0]} scale={[1.2, 0.45, 0.9]}>
-            <sphereGeometry args={[0.16, 16, 12]} />
-            <meshStandardMaterial color="#EEF2F8" metalness={0.9} roughness={0.16} />
-          </mesh>
-          {/* Pickle scoop */}
-          <mesh position={[0.1, 0.1, 0]}>
-            <dodecahedronGeometry args={[0.13, 1]} />
-            <meshPhysicalMaterial color="#C8341A" roughness={0.22} clearcoat={0.8} />
-          </mesh>
-        </group>
-      </DishWrapper>
+          {/* Spoon of Pickle */}
+          <DishWrapper
+            id="pickle"
+            label="Mango Pickle"
+            macroTag={null}
+            position={[-0.78, 0.1, 1.78]}
+            delay={0.58}
+            hoveredId={hoveredId}
+            setHoveredId={setHoveredId}
+            highlightedMacro={highlightedMacro}
+            reducedMotion={reducedMotion}
+          >
+            <group rotation={[0, -0.45, 0]}>
+              <mesh position={[-0.25, 0.04, 0]} rotation={[0, 0, 0.08]}>
+                <boxGeometry args={[0.55, 0.025, 0.07]} />
+                <meshStandardMaterial color="#EEF2F8" metalness={0.9} roughness={0.16} />
+              </mesh>
+              <mesh position={[0.08, 0.03, 0]} scale={[1.2, 0.45, 0.9]}>
+                <sphereGeometry args={[0.16, 16, 12]} />
+                <meshStandardMaterial color="#EEF2F8" metalness={0.9} roughness={0.16} />
+              </mesh>
+              <mesh position={[0.1, 0.1, 0]}>
+                <dodecahedronGeometry args={[0.13, 1]} />
+                <meshPhysicalMaterial color="#C8341A" roughness={0.22} clearcoat={0.8} />
+              </mesh>
+            </group>
+          </DishWrapper>
 
-      {/* Lemon Wedge */}
-      <DishWrapper
-        id="lemon"
-        label="Lemon Wedge"
-        macroTag={null}
-        position={[0.06, 0.1, 1.92]}
-        delay={0.64}
-        hoveredId={hoveredId}
-        setHoveredId={setHoveredId}
-        highlightedMacro={highlightedMacro}
-        reducedMotion={reducedMotion}
-      >
-        <group rotation={[0.45, 0.3, 0.2]}>
-          <mesh>
-            <cylinderGeometry args={[0.24, 0.24, 0.18, 16, 1, false, 0, Math.PI * 0.65]} />
-            <meshPhysicalMaterial color="#FFD60A" roughness={0.25} clearcoat={0.5} />
-          </mesh>
-        </group>
-      </DishWrapper>
+          {/* Lemon Wedge */}
+          <DishWrapper
+            id="lemon"
+            label="Lemon Wedge"
+            macroTag={null}
+            position={[0.06, 0.1, 1.92]}
+            delay={0.64}
+            hoveredId={hoveredId}
+            setHoveredId={setHoveredId}
+            highlightedMacro={highlightedMacro}
+            reducedMotion={reducedMotion}
+          >
+            <group rotation={[0.45, 0.3, 0.2]}>
+              <mesh>
+                <cylinderGeometry args={[0.24, 0.24, 0.18, 16, 1, false, 0, Math.PI * 0.65]} />
+                <meshPhysicalMaterial color="#FFD60A" roughness={0.25} clearcoat={0.5} />
+              </mesh>
+            </group>
+          </DishWrapper>
 
-      {/* Onion Rings */}
-      <DishWrapper
-        id="onion"
-        label="Onion Rings"
-        macroTag={null}
-        position={[-1.82, 0.1, -0.32]}
-        delay={0.7}
-        hoveredId={hoveredId}
-        setHoveredId={setHoveredId}
-        highlightedMacro={highlightedMacro}
-        reducedMotion={reducedMotion}
-      >
-        <group>
-          <mesh position={[0, 0.03, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.24, 0.042, 10, 24]} />
-            <meshPhysicalMaterial color="#E6BFE0" roughness={0.25} clearcoat={0.5} />
-          </mesh>
-          <mesh position={[0.14, 0.06, 0.12]} rotation={[Math.PI / 2 - 0.15, 0.1, 0]}>
-            <torusGeometry args={[0.19, 0.038, 10, 22]} />
-            <meshPhysicalMaterial color="#F7E8F4" roughness={0.25} clearcoat={0.5} />
-          </mesh>
-        </group>
-      </DishWrapper>
+          {/* Onion Rings */}
+          <DishWrapper
+            id="onion"
+            label="Onion Rings"
+            macroTag={null}
+            position={[-1.82, 0.1, -0.32]}
+            delay={0.7}
+            hoveredId={hoveredId}
+            setHoveredId={setHoveredId}
+            highlightedMacro={highlightedMacro}
+            reducedMotion={reducedMotion}
+          >
+            <group>
+              <mesh position={[0, 0.03, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                <torusGeometry args={[0.24, 0.042, 10, 24]} />
+                <meshPhysicalMaterial color="#E6BFE0" roughness={0.25} clearcoat={0.5} />
+              </mesh>
+              <mesh position={[0.14, 0.06, 0.12]} rotation={[Math.PI / 2 - 0.15, 0.1, 0]}>
+                <torusGeometry args={[0.19, 0.038, 10, 22]} />
+                <meshPhysicalMaterial color="#F7E8F4" roughness={0.25} clearcoat={0.5} />
+              </mesh>
+            </group>
+          </DishWrapper>
+        </>
+      )}
+
+      <DropMorsel dropMacro={dropMacro} dropKey={dropKey} reducedMotion={reducedMotion} />
 
       {/* Steel Lid (drops on password focus, lifts on show password) */}
       <group ref={lidRef} position={[0, 4.2, 0]} visible={false}>
@@ -660,6 +736,9 @@ function ThaliCanvas({
   spinSuccess = false,
   shakeKey = 0,
   highlightedMacro = null,
+  isEmpty = false,
+  dropMacro = null,
+  dropKey = 0,
   inView = true,
   reducedMotion = false,
 }) {
@@ -718,6 +797,9 @@ function ThaliCanvas({
         spinSuccess={spinSuccess}
         shakeKey={shakeKey}
         highlightedMacro={highlightedMacro}
+        isEmpty={isEmpty}
+        dropMacro={dropMacro}
+        dropKey={dropKey}
         reducedMotion={reducedMotion}
       />
 

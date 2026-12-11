@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import CountUpNumber from '../components/CountUpNumber';
 import { useAuth } from '../context/AuthContext';
 import { getAllFoods } from '../services/foodService';
 import {
@@ -19,6 +20,25 @@ function shiftIsoDate(isoDate, deltaDays) {
   const nm = String(dt.getMonth() + 1).padStart(2, '0');
   const nd = String(dt.getDate()).padStart(2, '0');
   return `${ny}-${nm}-${nd}`;
+}
+
+function buildDateStrip(centerIso) {
+  const todayIso = getTodayIsoDate();
+  const list = [];
+  for (let offset = -3; offset <= 3; offset += 1) {
+    const iso = shiftIsoDate(centerIso, offset);
+    const [y, m, d] = iso.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    list.push({
+      iso,
+      dayName:
+        iso === todayIso
+          ? 'Today'
+          : dt.toLocaleDateString('en-US', { weekday: 'short' }),
+      dayNum: d,
+    });
+  }
+  return list;
 }
 
 function TrackPage() {
@@ -77,7 +97,10 @@ function TrackPage() {
     [tracks, foodMap]
   );
 
+  const dateStrip = useMemo(() => buildDateStrip(selectedDate), [selectedDate]);
+
   const handleDateChange = (newDate) => {
+    if (!newDate || newDate === selectedDate) return;
     setIsLoading(true);
     setError('');
     setSelectedDate(newDate);
@@ -87,10 +110,9 @@ function TrackPage() {
     <div>
       <div className="page-head">
         <div>
-          <span className="page-head__eyebrow">Meal Log</span>
-          <h1 className="page-head__title">Nutrition Tracking</h1>
+          <h1 className="page-head__title">Meal timeline</h1>
           <p className="page-head__subtitle">
-            Review your logged foods by specific date or across your entire history.
+            Review what you ate on any day or browse your full history.
           </p>
         </div>
 
@@ -159,10 +181,30 @@ function TrackPage() {
         </div>
       </div>
 
+      {/* Swipeable / Scrollable Date Strip */}
+      {mode === 'date' && (
+        <div className="date-strip" role="group" aria-label="Quick date strip">
+          {dateStrip.map((item) => (
+            <button
+              key={item.iso}
+              type="button"
+              onClick={() => handleDateChange(item.iso)}
+              className={`date-strip__pill${
+                item.iso === selectedDate ? ' date-strip__pill--active' : ''
+              }`}
+              aria-pressed={item.iso === selectedDate}
+            >
+              <span className="date-strip__day">{item.dayName}</span>
+              <strong className="date-strip__num">{item.dayNum}</strong>
+            </button>
+          ))}
+        </div>
+      )}
+
       {isLoading ? (
         <div className="state-box">
-          <p className="state-box__title">Loading tracking records...</p>
-          <p className="state-box__desc">Fetching your nutrition log from the server.</p>
+          <p className="state-box__title">Loading meal timeline...</p>
+          <p className="state-box__desc">Fetching your tracking records.</p>
         </div>
       ) : error ? (
         <div className="state-box state-box--error" role="alert">
@@ -178,34 +220,36 @@ function TrackPage() {
             <div className="stat-card stat-card--accent">
               <span className="stat-card__label">Calories</span>
               <strong className="stat-card__value">
-                {summary.calories}
+                <CountUpNumber value={summary.calories} />
                 <span className="stat-card__unit">kcal</span>
               </strong>
             </div>
             <div className="stat-card">
               <span className="stat-card__label">Protein</span>
               <strong className="stat-card__value">
-                {summary.protein}
+                <CountUpNumber value={summary.protein} decimals={1} />
                 <span className="stat-card__unit">g</span>
               </strong>
             </div>
             <div className="stat-card">
               <span className="stat-card__label">Carbs</span>
               <strong className="stat-card__value">
-                {summary.carbs}
+                <CountUpNumber value={summary.carbs} decimals={1} />
                 <span className="stat-card__unit">g</span>
               </strong>
             </div>
             <div className="stat-card">
               <span className="stat-card__label">Fats</span>
               <strong className="stat-card__value">
-                {summary.fats}
+                <CountUpNumber value={summary.fats} decimals={1} />
                 <span className="stat-card__unit">g</span>
               </strong>
             </div>
             <div className="stat-card">
-              <span className="stat-card__label">Entries</span>
-              <strong className="stat-card__value">{summary.itemsCount}</strong>
+              <span className="stat-card__label">Meals</span>
+              <strong className="stat-card__value">
+                <CountUpNumber value={summary.itemsCount} />
+              </strong>
             </div>
           </section>
 
@@ -213,62 +257,72 @@ function TrackPage() {
             <div className="panel__head">
               <h2 className="panel__title">
                 {mode === 'date'
-                  ? `Entries for ${selectedDate} (${tracks.length})`
-                  : `All Logged Entries (${tracks.length})`}
+                  ? `Meals on ${selectedDate} (${tracks.length})`
+                  : `All Logged Meals (${tracks.length})`}
               </h2>
             </div>
 
             {tracks.length === 0 ? (
               <div className="state-box">
-                <p className="state-box__title">No tracking records found</p>
+                <p className="state-box__title">Nothing logged here yet</p>
                 <p className="state-box__desc">
                   {mode === 'date'
-                    ? `No foods were logged on ${selectedDate}.`
-                    : 'You have not logged any foods yet.'}
+                    ? `No meals recorded for ${selectedDate} — what did you eat?`
+                    : 'You have not logged any meals yet.'}
                 </p>
                 <Link to="/foods" className="page-btn">
-                  Log a Food Item
+                  Pick a Dish
                 </Link>
               </div>
             ) : (
-              <div className="track-list">
+              <div className="meal-timeline">
                 {tracks.map((track) => {
                   const food = foodMap.get(track.foodId);
                   const qty = Number(track.quantity) || 1;
-                  return (
-                    <div key={track._id} className="track-item">
-                      <div className="track-item__main">
-                        <span className="track-item__name">
-                          {food ? food.name : 'Food item'}
-                        </span>
-                        <span className="track-item__meta">
-                          Date: {track.date} &middot; Quantity: {qty} serving
-                          {qty === 1 ? '' : 's'}
-                          {food
-                            ? ` (${food.servingSize * qty} ${food.servingUnit})`
-                            : ''}
-                        </span>
-                      </div>
+                  const timeStr = track.createdAt
+                    ? new Date(track.createdAt).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })
+                    : null;
 
-                      <div className="track-item__macros">
-                        {food ? (
-                          <>
-                            <span className="macro-chip macro-chip--cal">
-                              {Math.round(food.calories * qty)} kcal
-                            </span>
-                            <span className="macro-chip">
-                              P: {(food.protein * qty).toFixed(1)}g
-                            </span>
-                            <span className="macro-chip">
-                              C: {(food.carbs * qty).toFixed(1)}g
-                            </span>
-                            <span className="macro-chip">
-                              F: {(food.fats * qty).toFixed(1)}g
-                            </span>
-                          </>
-                        ) : (
-                          <span className="track-item__meta">Food ID: {track.foodId}</span>
-                        )}
+                  return (
+                    <div key={track._id} className="meal-timeline__item">
+                      <span className="meal-timeline__dot" aria-hidden="true" />
+                      <div className="track-item meal-timeline__card">
+                        <div className="track-item__main">
+                          <span className="track-item__name">
+                            {food ? food.name : 'Food item'}
+                          </span>
+                          <span className="track-item__meta">
+                            {timeStr ? `${timeStr} · ` : ''}
+                            {track.date} &middot; {qty} serving{qty === 1 ? '' : 's'}
+                            {food
+                              ? ` (${food.servingSize * qty} ${food.servingUnit})`
+                              : ''}
+                          </span>
+                        </div>
+
+                        <div className="track-item__macros">
+                          {food ? (
+                            <>
+                              <span className="macro-chip macro-chip--cal">
+                                {Math.round(food.calories * qty)} kcal
+                              </span>
+                              <span className="macro-chip">
+                                P: {(food.protein * qty).toFixed(1)}g
+                              </span>
+                              <span className="macro-chip">
+                                C: {(food.carbs * qty).toFixed(1)}g
+                              </span>
+                              <span className="macro-chip">
+                                F: {(food.fats * qty).toFixed(1)}g
+                              </span>
+                            </>
+                          ) : (
+                            <span className="track-item__meta">Food ID: {track.foodId}</span>
+                          )}
+                        </div>
                       </div>
                     </div>
                   );

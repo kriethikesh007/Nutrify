@@ -21,16 +21,20 @@ import {
   Plus,
   Wheat,
 } from 'lucide-react';
-import FoodDetailModal from '../components/FoodDetailModal';
+import CountUpNumber from '../components/CountUpNumber';
+import ThaliScene from '../components/ThaliScene';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { getAllFoods } from '../services/foodService';
 import {
+  addFoodTrack,
   formatDateForTrackRecord,
   getMyTracks,
   getMyTracksByDate,
   getTodayIsoDate,
   summarizeTracks,
 } from '../services/trackService';
+import { fireFirstMealConfetti, getDominantMacro } from '../utils/celebrate';
 import './AppPages.css';
 
 const MACRO_COLORS = ['#0F9D62', '#FFB703', '#FF4A2E'];
@@ -68,6 +72,7 @@ function buildLast7DaysTrend(allTracks, foodMap) {
 
 function DashboardPage() {
   const { user } = useAuth();
+  const { showToast } = useToast();
   const userId = user?.id;
   const todayIso = useMemo(() => getTodayIsoDate(), []);
 
@@ -76,8 +81,14 @@ function DashboardPage() {
   const [foods, setFoods] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
-  const [selectedFood, setSelectedFood] = useState(null);
   const [reloadTick, setReloadTick] = useState(0);
+
+  // Always-visible Quick Add state
+  const [quickFoodId, setQuickFoodId] = useState('');
+  const [quickQty, setQuickQty] = useState('1');
+  const [isAdding, setIsAdding] = useState(false);
+  const [dropMacro, setDropMacro] = useState(null);
+  const [dropKey, setDropKey] = useState(0);
 
   const loadDashboard = useCallback(() => {
     setIsLoading(true);
@@ -99,6 +110,7 @@ function DashboardPage() {
         setTodayTracks(daily);
         setAllTracks(history);
         setFoods(allFoods);
+        setQuickFoodId((prev) => prev || allFoods[0]?._id || '');
         setError('');
       })
       .catch((err) => {
@@ -147,14 +159,52 @@ function DashboardPage() {
     [trendData]
   );
 
+  const handleQuickAdd = async (event) => {
+    event.preventDefault();
+    const qty = Number(quickQty);
+    if (!quickFoodId || !Number.isFinite(qty) || qty <= 0) return;
+
+    const wasFirstToday = todayTracks.length === 0;
+    const pickedFood = foodMap.get(quickFoodId);
+    setIsAdding(true);
+
+    try {
+      await addFoodTrack({
+        userId,
+        foodId: quickFoodId,
+        date: todayIso,
+        quantity: qty,
+      });
+
+      if (wasFirstToday) {
+        fireFirstMealConfetti(todayIso);
+      }
+      setDropMacro(getDominantMacro(pickedFood));
+      setDropKey((k) => k + 1);
+      showToast(`Added ${pickedFood?.name || 'meal'} to today's thali`);
+
+      const [daily, history] = await Promise.all([
+        getMyTracksByDate(userId, todayIso),
+        getMyTracks(userId),
+      ]);
+      setTodayTracks(daily);
+      setAllTracks(history);
+    } catch (err) {
+      showToast(err.message || 'Could not log that meal.', 'error');
+    } finally {
+      setIsAdding(false);
+    }
+  };
+
   return (
     <div>
       <div className="page-head">
         <div>
-          <span className="page-head__eyebrow">Daily Overview &middot; {todayIso}</span>
-          <h1 className="page-head__title">Welcome back, {user?.email?.split('@')[0] || 'Tracker'}</h1>
+          <h1 className="page-head__title">
+            Hey {user?.email?.split('@')[0] || 'there'}, what did you eat?
+          </h1>
           <p className="page-head__subtitle">
-            Real-time nutritional summary calculated from your logged meals.
+            Today&apos;s thali and nutrition totals for {todayIso}.
           </p>
         </div>
 
@@ -165,14 +215,14 @@ function DashboardPage() {
           </Link>
           <Link to="/foods" className="page-btn">
             <Plus size={16} aria-hidden="true" />
-            <span>Log Food</span>
+            <span>Browse Foods</span>
           </Link>
         </div>
       </div>
 
       {isLoading ? (
         <div className="state-box">
-          <p className="state-box__title">Loading today&apos;s nutrition...</p>
+          <p className="state-box__title">Loading today&apos;s thali...</p>
           <p className="state-box__desc">Fetching your tracking records and food catalog.</p>
         </div>
       ) : error ? (
@@ -185,6 +235,121 @@ function DashboardPage() {
         </div>
       ) : (
         <>
+          {/* Bento Hero: Live 3D Thali + Quick Add + Today's Meals */}
+          <section className="dash-bento-top" aria-label="Today's thali and meals">
+            <div className="dash-thali-card">
+              <div className="dash-thali-card__head">
+                <h2 className="dash-thali-card__title">Today&apos;s Thali</h2>
+                <span className="dash-thali-card__tag">By weight</span>
+              </div>
+
+              <ThaliScene
+                macros={{
+                  protein: summary.protein,
+                  carbs: summary.carbs,
+                  fats: summary.fats,
+                }}
+                shareLabel="by weight"
+                dropMacro={dropMacro}
+                dropKey={dropKey}
+              />
+            </div>
+
+            <div className="dash-meals-col">
+              {/* Always-visible Quick Add */}
+              <form className="panel dash-quick-add" onSubmit={handleQuickAdd}>
+                <div className="panel__head" style={{ marginBottom: '10px' }}>
+                  <h2 className="panel__title">Quick add</h2>
+                  <span className="panel__subtitle">Log a serving straight to today</span>
+                </div>
+
+                <div className="dash-quick-add__row">
+                  <select
+                    className="foods-sort-select dash-quick-add__select"
+                    value={quickFoodId}
+                    onChange={(e) => setQuickFoodId(e.target.value)}
+                    disabled={isAdding || foods.length === 0}
+                    aria-label="Choose a food to quick-add"
+                  >
+                    {foods.map((food) => (
+                      <option key={food._id} value={food._id}>
+                        {food.name} ({food.calories} kcal)
+                      </option>
+                    ))}
+                  </select>
+
+                  <input
+                    type="number"
+                    min="0.25"
+                    step="0.25"
+                    value={quickQty}
+                    onChange={(e) => setQuickQty(e.target.value)}
+                    disabled={isAdding}
+                    className="track-date-input dash-quick-add__qty"
+                    aria-label="Servings"
+                  />
+
+                  <button
+                    type="submit"
+                    className="tp-btn tp-btn--chilli"
+                    disabled={isAdding || !quickFoodId}
+                  >
+                    <Plus size={16} aria-hidden="true" />
+                    <span>{isAdding ? 'Adding...' : 'Add'}</span>
+                  </button>
+                </div>
+              </form>
+
+              {/* Today's Meals beside the Thali */}
+              <section className="panel dash-today-list" aria-label="Today's logged foods">
+                <div className="panel__head">
+                  <h2 className="panel__title">Logged today ({todayTracks.length})</h2>
+                  <Link to="/track" className="page-btn page-btn--secondary">
+                    Full Timeline
+                  </Link>
+                </div>
+
+                {todayTracks.length === 0 ? (
+                  <div className="state-box state-box--compact">
+                    <p className="state-box__title">Nothing logged yet today</p>
+                    <p className="state-box__desc">
+                      Use Quick add above or browse the catalog to fill your thali.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="track-list dash-track-scroll">
+                    {todayTracks.map((track) => {
+                      const food = foodMap.get(track.foodId);
+                      const qty = Number(track.quantity) || 1;
+                      return (
+                        <div key={track._id} className="track-item">
+                          <div className="track-item__main">
+                            <span className="track-item__name">
+                              {food ? food.name : 'Food item'}
+                            </span>
+                            <span className="track-item__meta">
+                              {qty} serving{qty === 1 ? '' : 's'}
+                              {food ? ` · ${food.servingSize * qty} ${food.servingUnit}` : ''}
+                            </span>
+                          </div>
+
+                          {food && (
+                            <div className="track-item__macros">
+                              <span className="macro-chip macro-chip--cal">
+                                {Math.round(food.calories * qty)} kcal
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            </div>
+          </section>
+
+          {/* Bento Stats Row */}
           <section className="stats-grid" aria-label="Daily nutrition summary">
             <div className="stat-card stat-card--accent">
               <div className="stat-card__head">
@@ -192,7 +357,7 @@ function DashboardPage() {
                 <Flame size={16} aria-hidden="true" />
               </div>
               <strong className="stat-card__value">
-                {summary.calories}
+                <CountUpNumber value={summary.calories} />
                 <span className="stat-card__unit">kcal</span>
               </strong>
             </div>
@@ -203,7 +368,7 @@ function DashboardPage() {
                 <Beef size={16} className="stat-card__icon" aria-hidden="true" />
               </div>
               <strong className="stat-card__value">
-                {summary.protein}
+                <CountUpNumber value={summary.protein} decimals={1} />
                 <span className="stat-card__unit">g</span>
               </strong>
             </div>
@@ -214,7 +379,7 @@ function DashboardPage() {
                 <Wheat size={16} className="stat-card__icon" aria-hidden="true" />
               </div>
               <strong className="stat-card__value">
-                {summary.carbs}
+                <CountUpNumber value={summary.carbs} decimals={1} />
                 <span className="stat-card__unit">g</span>
               </strong>
             </div>
@@ -225,7 +390,7 @@ function DashboardPage() {
                 <Activity size={16} className="stat-card__icon" aria-hidden="true" />
               </div>
               <strong className="stat-card__value">
-                {summary.fats}
+                <CountUpNumber value={summary.fats} decimals={1} />
                 <span className="stat-card__unit">g</span>
               </strong>
             </div>
@@ -236,12 +401,13 @@ function DashboardPage() {
                 <Leaf size={16} className="stat-card__icon" aria-hidden="true" />
               </div>
               <strong className="stat-card__value">
-                {summary.fiber}
+                <CountUpNumber value={summary.fiber} decimals={1} />
                 <span className="stat-card__unit">g</span>
               </strong>
             </div>
           </section>
 
+          {/* Analytics Row */}
           <section className="charts-grid" aria-label="Nutrition analytics">
             <div className="panel chart-panel">
               <div className="panel__head">
@@ -257,7 +423,7 @@ function DashboardPage() {
                 <div className="state-box state-box--compact">
                   <p className="state-box__title">No 7-day trend data yet</p>
                   <p className="state-box__desc">
-                    Log meals from the Food Catalog to see your daily calorie trend.
+                    Log meals to see your weekly calorie curve.
                   </p>
                 </div>
               ) : (
@@ -295,7 +461,7 @@ function DashboardPage() {
               <div className="panel__head">
                 <div>
                   <h2 className="panel__title">Today&apos;s Macro Split</h2>
-                  <p className="panel__subtitle">Caloric share by macronutrient</p>
+                  <p className="panel__subtitle">Share by calories</p>
                 </div>
               </div>
 
@@ -307,9 +473,9 @@ function DashboardPage() {
                   </p>
                 </div>
               ) : (
-                <div className="donut-wrap">
+                <div className="donut-wrap donut-wrap--side">
                   <div className="chart-box chart-box--donut">
-                    <ResponsiveContainer width="100%" height={210}>
+                    <ResponsiveContainer width="100%" height={200}>
                       <PieChart>
                         <Pie
                           data={macroBreakdown}
@@ -317,8 +483,8 @@ function DashboardPage() {
                           nameKey="name"
                           cx="50%"
                           cy="50%"
-                          innerRadius={56}
-                          outerRadius={82}
+                          innerRadius={52}
+                          outerRadius={80}
                           paddingAngle={3}
                         >
                           {macroBreakdown.map((entry, idx) => (
@@ -354,89 +520,7 @@ function DashboardPage() {
               )}
             </div>
           </section>
-
-          <section className="panel" aria-label="Today's logged foods">
-            <div className="panel__head">
-              <h2 className="panel__title">Logged Today ({todayTracks.length})</h2>
-              <Link to="/track" className="page-btn page-btn--secondary">
-                View Full History
-              </Link>
-            </div>
-
-            {todayTracks.length === 0 ? (
-              <div className="state-box">
-                <p className="state-box__title">No meals logged today yet</p>
-                <p className="state-box__desc">
-                  Browse the food catalog to log your first meal for today.
-                </p>
-                <Link to="/foods" className="page-btn">
-                  Browse Foods
-                </Link>
-              </div>
-            ) : (
-              <div className="track-list">
-                {todayTracks.map((track) => {
-                  const food = foodMap.get(track.foodId);
-                  const qty = Number(track.quantity) || 1;
-                  return (
-                    <div key={track._id} className="track-item">
-                      <div className="track-item__main">
-                        <span className="track-item__name">
-                          {food ? food.name : 'Food item'}
-                        </span>
-                        <span className="track-item__meta">
-                          {qty} serving{qty === 1 ? '' : 's'}
-                          {food
-                            ? ` (${food.servingSize * qty} ${food.servingUnit})`
-                            : ''}
-                          {' · '}
-                          {track.date}
-                        </span>
-                      </div>
-
-                      <div className="track-item__macros">
-                        {food ? (
-                          <>
-                            <span className="macro-chip macro-chip--cal">
-                              {Math.round(food.calories * qty)} kcal
-                            </span>
-                            <span className="macro-chip">
-                              P: {(food.protein * qty).toFixed(1)}g
-                            </span>
-                            <span className="macro-chip">
-                              C: {(food.carbs * qty).toFixed(1)}g
-                            </span>
-                            <span className="macro-chip">
-                              F: {(food.fats * qty).toFixed(1)}g
-                            </span>
-                            <button
-                              type="button"
-                              className="page-btn page-btn--secondary"
-                              onClick={() => setSelectedFood(food)}
-                            >
-                              Details
-                            </button>
-                          </>
-                        ) : (
-                          <span className="track-item__meta">ID: {track.foodId}</span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
         </>
-      )}
-
-      {selectedFood && (
-        <FoodDetailModal
-          key={selectedFood._id}
-          food={selectedFood}
-          onClose={() => setSelectedFood(null)}
-          onTracked={loadDashboard}
-        />
       )}
     </div>
   );

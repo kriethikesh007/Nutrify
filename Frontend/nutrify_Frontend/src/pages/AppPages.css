@@ -861,6 +861,278 @@
   }
 }
 
+/* Dashboard Bento & Quick Add */
+.dash-bento-top {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 18px;
+  margin-bottom: 24px;
+  align-items: stretch;
+}
+
+.dash-thali-card {
+  background: var(--tp-ultramarine);
+  color: var(--tp-white);
+  border: var(--border-width) solid var(--border-ink);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dash-thali-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dash-thali-card__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 400;
+  color: var(--tp-white);
+}
+
+.dash-thali-card__tag {
+  padding: 4px 10px;
+  border: 2px solid var(--tp-ink);
+  border-radius: var(--radius-pill);
+  background: var(--tp-mango);
+  color: var(--tp-ink);
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.dash-meals-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.dash-quick-add__row {
+  display: grid;
+  grid-template-columns: 1fr 84px auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.dash-quick-add__select {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+}
+
+.dash-quick-add__qty {
+  width: 100%;
+  height: 42px;
+}
+
+.dash-today-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.dash-track-scroll {
+  max-height: 290px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+/* Food Catalog Tilt, Category Chips & Fly Badge */
+.category-chips-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 14px;
+  margin-bottom: 10px;
+  scrollbar-width: thin;
+}
+
+.category-chip {
+  flex-shrink: 0;
+  height: 34px;
+  padding: 0 13px;
+  border: var(--border-width) solid var(--border-ink);
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 var(--shadow-ink);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.category-chip:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--shadow-ink);
+}
+
+.category-chip--active {
+  background: var(--tp-mango);
+  color: var(--tp-ink);
+}
+
+.food-card--tilt {
+  transform: perspective(760px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 0.16s ease-out, border-color 0.18s ease;
+}
+
+.food-card__actions {
+  margin-top: auto;
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: 8px;
+}
+
+.food-card__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.food-card__btn--detail {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.food-card__btn--add {
+  background: var(--tp-chilli);
+  color: var(--tp-ink);
+}
+
+.flying-food-badge {
+  position: fixed;
+  z-index: 120;
+  padding: 6px 12px;
+  border: 2px solid var(--tp-ink);
+  border-radius: var(--radius-pill);
+  background: var(--tp-mango);
+  color: var(--tp-ink);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 800;
+  box-shadow: 2px 2px 0 var(--tp-ink);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+/* Meal Tracking Date Strip & Timeline */
+.date-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 14px;
+  margin-bottom: 12px;
+  scroll-snap-type: x proximity;
+}
+
+.date-strip__pill {
+  flex: 1 0 72px;
+  scroll-snap-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 10px;
+  border: var(--border-width) solid var(--border-ink);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  cursor: pointer;
+  box-shadow: 2px 2px 0 var(--shadow-ink);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.date-strip__pill:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--shadow-ink);
+}
+
+.date-strip__pill--active {
+  background: var(--tp-ultramarine);
+  color: var(--text-on-ultramarine);
+}
+
+.date-strip__day {
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.date-strip__num {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 400;
+}
+
+.meal-timeline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-left: 22px;
+}
+
+.meal-timeline::before {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 14px;
+  bottom: 14px;
+  width: 2px;
+  background: var(--border-ink);
+}
+
+.meal-timeline__item {
+  position: relative;
+}
+
+.meal-timeline__dot {
+  position: absolute;
+  left: -20px;
+  top: 18px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--tp-mango);
+  border: 2px solid var(--border-ink);
+}
+
+.meal-timeline__card {
+  width: 100%;
+}
+
+@media (max-width: 960px) {
+  .dash-bento-top {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .dash-quick-add__row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .dash-quick-add__select {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .food-card--tilt {
+    transform: none;
+    transition: none;
+  }
+}
+
 @media (max-width: 980px) {
   .charts-grid,
   .profile-grid,

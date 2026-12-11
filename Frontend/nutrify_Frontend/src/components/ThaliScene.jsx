@@ -22,7 +22,7 @@ function checkWebGLSupport() {
   }
 }
 
-function ThaliFallbackSvg({ lidClosed, highlightedMacro }) {
+function ThaliFallbackSvg({ lidClosed, highlightedMacro, isEmpty }) {
   return (
     <svg
       viewBox="0 0 320 240"
@@ -62,6 +62,12 @@ function ThaliFallbackSvg({ lidClosed, highlightedMacro }) {
             strokeWidth="3"
           />
           <circle cx="160" cy="116" r="15" fill="#17123A" />
+        </g>
+      ) : isEmpty ? (
+        <g>
+          <circle cx="104" cy="72" r="24" fill="#DCE3ED" stroke="#17123A" strokeWidth="2.5" />
+          <circle cx="160" cy="58" r="24" fill="#DCE3ED" stroke="#17123A" strokeWidth="2.5" />
+          <circle cx="216" cy="72" r="24" fill="#DCE3ED" stroke="#17123A" strokeWidth="2.5" />
         </g>
       ) : (
         <g>
@@ -150,6 +156,8 @@ function ThaliScene({
   lidClosed = false,
   spinSuccess = false,
   shakeKey = 0,
+  dropMacro = null,
+  dropKey = 0,
   compact = false,
 }) {
   const containerRef = useRef(null);
@@ -174,6 +182,7 @@ function ThaliScene({
   const c = Number(macros.carbs) || 0;
   const f = Number(macros.fats) || 0;
   const total = p + c + f;
+  const isEmpty = !isSample && total === 0;
 
   const items = [
     { key: 'protein', label: 'Protein', grams: p, className: 'thali-chip--coriander' },
@@ -197,6 +206,7 @@ function ThaliScene({
               <ThaliFallbackSvg
                 lidClosed={lidClosed}
                 highlightedMacro={highlightedMacro}
+                isEmpty={isEmpty}
               />
             }
           >
@@ -206,6 +216,9 @@ function ThaliScene({
               spinSuccess={spinSuccess}
               shakeKey={shakeKey}
               highlightedMacro={highlightedMacro}
+              isEmpty={isEmpty}
+              dropMacro={dropMacro}
+              dropKey={dropKey}
               inView={inView}
               reducedMotion={Boolean(reducedMotion)}
             />
@@ -214,6 +227,7 @@ function ThaliScene({
           <ThaliFallbackSvg
             lidClosed={lidClosed}
             highlightedMacro={highlightedMacro}
+            isEmpty={isEmpty}
           />
         )}
       </div>

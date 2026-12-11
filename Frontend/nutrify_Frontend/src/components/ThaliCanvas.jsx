@@ -747,6 +747,7 @@ function ThaliCanvas({
   dropMacro = null,
   dropKey = 0,
   inView = true,
+  isDark = false,
   reducedMotion = false,
 }) {
   return (
@@ -757,24 +758,28 @@ function ThaliCanvas({
       camera={{ position: [0, 6.2, 8.2], fov: 37 }}
       gl={{ antialias: true, alpha: true }}
     >
-      <ambientLight intensity={0.5} />
+      <ambientLight intensity={isDark ? 0.42 : 0.52} />
       {/* Warm key light */}
       <directionalLight
         castShadow
         position={[4.5, 8.5, 5.5]}
-        intensity={1.55}
-        color="#FFF0D4"
+        intensity={isDark ? 1.45 : 1.55}
+        color={isDark ? '#FFE6BA' : '#FFF0D4'}
         shadow-mapSize-width={512}
         shadow-mapSize-height={512}
       />
-      <directionalLight position={[-4, 5, -3]} intensity={0.55} color="#FFE1EA" />
+      <directionalLight
+        position={[-4, 5, -3]}
+        intensity={isDark ? 0.7 : 0.55}
+        color={isDark ? '#D5C8F2' : '#FFE1EA'}
+      />
 
       {/* Local procedural studio environment (no remote HDR) */}
       <Environment resolution={256}>
         <group rotation={[-Math.PI / 3, 0, 1]}>
           <Lightformer
             form="rect"
-            intensity={2.6}
+            intensity={isDark ? 2.2 : 2.6}
             color="#FFFFFF"
             scale={[12, 5, 1]}
             position={[0, 7, -4]}
@@ -782,7 +787,7 @@ function ThaliCanvas({
           <Lightformer
             form="rect"
             intensity={1.6}
-            color="#FFF4E0"
+            color={isDark ? '#FFE1EA' : '#FFF4E0'}
             scale={[10, 4, 1]}
             position={[-6, 4, 3]}
             target={[0, 0, 0]}
@@ -790,7 +795,7 @@ function ThaliCanvas({
           <Lightformer
             form="rect"
             intensity={1.5}
-            color="#E4ECFF"
+            color={isDark ? '#A5B4FC' : '#E4ECFF'}
             scale={[10, 4, 1]}
             position={[6, 4, 3]}
             target={[0, 0, 0]}
@@ -812,11 +817,11 @@ function ThaliCanvas({
 
       <ContactShadows
         position={[0, -0.35, 0]}
-        opacity={0.34}
+        opacity={isDark ? 0.55 : 0.34}
         scale={9}
         blur={2.4}
         far={3.5}
-        color="#0A0620"
+        color={isDark ? '#05020C' : '#0A0620'}
       />
 
       <OrbitControls

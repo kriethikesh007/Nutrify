@@ -13,6 +13,7 @@ import {
   YAxis,
 } from 'recharts';
 import { Database, Leaf, ShieldCheck, Users, Utensils } from 'lucide-react';
+import { useTheme } from '../../context/ThemeContext';
 import { getAllUsers } from '../../services/authService';
 import { getAllFoods } from '../../services/foodService';
 import '../AppPages.css';
@@ -20,6 +21,7 @@ import '../AppPages.css';
 const CATEGORY_COLORS = ['#3038E8', '#0F9D62', '#FFB703', '#FF4A2E', '#FFE1EA', '#6D6599'];
 
 function AdminOverviewPage() {
+  const { isDark } = useTheme();
   const [users, setUsers] = useState([]);
   const [foods, setFoods] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -211,7 +213,16 @@ function AdminOverviewPage() {
                             />
                           ))}
                         </Pie>
-                        <Tooltip formatter={(val, name) => [`${val} items`, name]} />
+                        <Tooltip
+                          contentStyle={{
+                            borderRadius: '12px',
+                            border: '2px solid var(--border-ink)',
+                            backgroundColor: 'var(--bg-surface)',
+                            color: 'var(--text-primary)',
+                            fontSize: '13px',
+                          }}
+                          formatter={(val, name) => [`${val} items`, name]}
+                        />
                       </PieChart>
                     </ResponsiveContainer>
                   </div>
@@ -248,20 +259,20 @@ function AdminOverviewPage() {
                 <div className="chart-box">
                   <ResponsiveContainer width="100%" height={220}>
                     <BarChart data={registrationTrend} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="var(--border-ink)" strokeOpacity={0.18} vertical={false} />
-                      <XAxis dataKey="date" tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
-                      <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
-                      <Tooltip
-                        contentStyle={{
-                          borderRadius: '12px',
-                          border: '2px solid var(--border-ink)',
-                          backgroundColor: 'var(--bg-surface)',
-                          color: 'var(--text-primary)',
-                          fontSize: '13px',
-                        }}
-                        formatter={(val) => [`${val} users`, 'Registered']}
-                      />
-                      <Bar dataKey="count" fill="#3038E8" radius={[6, 6, 0, 0]} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
+                    <XAxis dataKey="date" tick={{ fontSize: 12, fill: 'var(--chart-tick)' }} axisLine={false} tickLine={false} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: 'var(--chart-tick)' }} axisLine={false} tickLine={false} />
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: '12px',
+                        border: '2px solid var(--border-ink)',
+                        backgroundColor: 'var(--bg-surface)',
+                        color: 'var(--text-primary)',
+                        fontSize: '13px',
+                      }}
+                      formatter={(val) => [`${val} users`, 'Registered']}
+                    />
+                    <Bar dataKey="count" fill={isDark ? '#FFB703' : '#3038E8'} radius={[6, 6, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -289,13 +300,13 @@ function AdminOverviewPage() {
                     layout="vertical"
                     margin={{ top: 6, right: 20, left: 10, bottom: 6 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border-ink)" strokeOpacity={0.18} horizontal={false} />
-                    <XAxis type="number" tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" horizontal={false} />
+                    <XAxis type="number" tick={{ fontSize: 12, fill: 'var(--chart-tick)' }} axisLine={false} tickLine={false} />
                     <YAxis
                       type="category"
                       dataKey="name"
                       width={136}
-                      tick={{ fontSize: 12, fill: 'var(--text-primary)', fontWeight: 600 }}
+                      tick={{ fontSize: 12, fill: 'var(--chart-tick)', fontWeight: 600 }}
                       axisLine={false}
                       tickLine={false}
                     />
@@ -309,7 +320,7 @@ function AdminOverviewPage() {
                       }}
                       formatter={(val) => [`${val} kcal`, 'Calories']}
                     />
-                    <Bar dataKey="calories" fill="#3038E8" radius={[0, 6, 6, 0]} barSize={22} />
+                    <Bar dataKey="calories" fill={isDark ? '#FFB703' : '#3038E8'} radius={[0, 6, 6, 0]} barSize={22} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

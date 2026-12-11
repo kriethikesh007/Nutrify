@@ -24,6 +24,7 @@ import {
 import CountUpNumber from '../components/CountUpNumber';
 import ThaliScene from '../components/ThaliScene';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 import { getAllFoods } from '../services/foodService';
 import {
@@ -72,6 +73,7 @@ function buildLast7DaysTrend(allTracks, foodMap) {
 
 function DashboardPage() {
   const { user } = useAuth();
+  const { isDark } = useTheme();
   const { showToast } = useToast();
   const userId = user?.id;
   const todayIso = useMemo(() => getTodayIsoDate(), []);
@@ -430,9 +432,9 @@ function DashboardPage() {
                 <div className="chart-box">
                   <ResponsiveContainer width="100%" height={240}>
                     <AreaChart data={trendData} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="var(--border-ink)" strokeOpacity={0.18} vertical={false} />
-                      <XAxis dataKey="label" tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
-                      <YAxis tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
+                      <XAxis dataKey="label" tick={{ fontSize: 12, fill: 'var(--chart-tick)' }} axisLine={false} tickLine={false} />
+                      <YAxis tick={{ fontSize: 12, fill: 'var(--chart-tick)' }} axisLine={false} tickLine={false} />
                       <Tooltip
                         contentStyle={{
                           borderRadius: '12px',
@@ -446,9 +448,9 @@ function DashboardPage() {
                       <Area
                         type="monotone"
                         dataKey="calories"
-                        stroke="#3038E8"
+                        stroke={isDark ? '#FFB703' : '#3038E8'}
                         strokeWidth={2.5}
-                        fill="#3038E8"
+                        fill={isDark ? '#FFB703' : '#3038E8'}
                         fillOpacity={0.2}
                       />
                     </AreaChart>
@@ -495,6 +497,13 @@ function DashboardPage() {
                           ))}
                         </Pie>
                         <Tooltip
+                          contentStyle={{
+                            borderRadius: '12px',
+                            border: '2px solid var(--border-ink)',
+                            backgroundColor: 'var(--bg-surface)',
+                            color: 'var(--text-primary)',
+                            fontSize: '13px',
+                          }}
                           formatter={(val, name, item) => [
                             `${val} kcal (${item.payload.grams} g)`,
                             name,

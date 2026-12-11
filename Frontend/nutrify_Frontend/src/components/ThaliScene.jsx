@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
+import { useTheme } from '../context/ThemeContext';
 import './ThaliScene.css';
 
 const LazyThaliCanvas = lazy(() => import('./ThaliCanvas'));
@@ -161,6 +162,7 @@ function ThaliScene({
   compact = false,
 }) {
   const containerRef = useRef(null);
+  const { isDark } = useTheme();
   const [inView, setInView] = useState(true);
   const [highlightedMacro, setHighlightedMacro] = useState(null);
   const [webGLSupported] = useState(() => checkWebGLSupport());
@@ -220,6 +222,7 @@ function ThaliScene({
               dropMacro={dropMacro}
               dropKey={dropKey}
               inView={inView}
+              isDark={isDark}
               reducedMotion={Boolean(reducedMotion)}
             />
           </Suspense>

@@ -1,4 +1,6 @@
 :root {
+  color-scheme: light;
+
   /* Thali Pop Core Palette */
   --tp-ink: #17123A;
   --tp-ultramarine: #3038E8;
@@ -14,6 +16,7 @@
   --bg-surface: #FFFFFF;
   --bg-surface-soft: #FFE1EA;
   --bg-surface-subtle: #F6F5FF;
+  --bg-scrim: rgba(23, 18, 58, 0.52);
   --text-primary: #17123A;
   --text-muted: #4A446E;
   --text-on-ultramarine: #FFFFFF;
@@ -21,6 +24,12 @@
 
   --border-ink: #17123A;
   --shadow-ink: #17123A;
+
+  /* Chart Tokens */
+  --chart-primary: #3038E8;
+  --chart-secondary: #0F9D62;
+  --chart-grid: rgba(23, 18, 58, 0.16);
+  --chart-tick: #4A446E;
 
   /* Typography */
   --font-display: 'Dela Gothic One', system-ui, sans-serif;
@@ -38,11 +47,14 @@
 }
 
 [data-theme='dark'] {
+  color-scheme: dark;
+
   /* Jamun Dark Mode */
   --bg-canvas: #1B0F33;
   --bg-surface: #251645;
   --bg-surface-soft: #33205C;
   --bg-surface-subtle: #2B1A4E;
+  --bg-scrim: rgba(11, 5, 24, 0.74);
   --text-primary: #FFF8FB;
   --text-muted: #D5C8F2;
   --text-on-ultramarine: #FFFFFF;
@@ -50,4 +62,10 @@
 
   --border-ink: #FFE1EA;
   --shadow-ink: #0B0518;
+
+  /* Chart Tokens (Dark) */
+  --chart-primary: #FFB703;
+  --chart-secondary: #0F9D62;
+  --chart-grid: rgba(255, 225, 234, 0.18);
+  --chart-tick: #D5C8F2;
 }

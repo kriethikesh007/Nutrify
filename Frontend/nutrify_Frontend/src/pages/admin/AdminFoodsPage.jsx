@@ -79,7 +79,7 @@ function AdminFoodsPage() {
         <div>
           <h1 className="page-head__title">Food Management</h1>
           <p className="page-head__subtitle">
-            Manage the Nutrify food database ({foods.length} items). Create new foods via <code>POST /add_food</code>.
+            Manage the Nutrify food catalog ({foods.length} {foods.length === 1 ? 'item' : 'items'}).
           </p>
         </div>
 
@@ -173,7 +173,15 @@ function AdminFoodsPage() {
                       <td><strong>{f.name}</strong></td>
                       <td>{f.category}</td>
                       <td>
-                        <span className="macro-chip">{f.foodType}</span>
+                        <span
+                          className="macro-chip"
+                          style={{
+                            background: f.foodType === 'Vegetarian' ? 'var(--tp-coriander)' : 'var(--tp-chilli)',
+                            color: 'var(--tp-ink)',
+                          }}
+                        >
+                          {f.foodType}
+                        </span>
                       </td>
                       <td>{f.servingSize} {f.servingUnit}</td>
                       <td><strong>{f.calories} kcal</strong></td>

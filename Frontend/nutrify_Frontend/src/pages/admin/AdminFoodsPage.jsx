@@ -6,6 +6,7 @@ import { getAllFoods, invalidateFoodsCache } from '../../services/foodService';
 import '../AppPages.css';
 
 const PAGE_SIZE = 10;
+const NAME_COLLATOR = new Intl.Collator(undefined, { sensitivity: 'base' });
 
 function AdminFoodsPage() {
   const [foods, setFoods] = useState([]);
@@ -62,7 +63,7 @@ function AdminFoodsPage() {
     return [...list].sort((a, b) => {
       if (sortBy === 'cal-desc') return (b.calories || 0) - (a.calories || 0);
       if (sortBy === 'protein-desc') return (b.protein || 0) - (a.protein || 0);
-      return (a.name || '').localeCompare(b.name || '');
+      return NAME_COLLATOR.compare(a.name || '', b.name || '');
     });
   }, [foods, search, typeFilter, sortBy]);
 
@@ -79,7 +80,7 @@ function AdminFoodsPage() {
         <div>
           <h1 className="page-head__title">Food Management</h1>
           <p className="page-head__subtitle">
-            Manage the Nutrify food catalog ({foods.length} {foods.length === 1 ? 'item' : 'items'}).
+            Manage the Nutrify food database ({foods.length} items).
           </p>
         </div>
 
@@ -145,6 +146,9 @@ function AdminFoodsPage() {
           <div className="state-box state-box--error" role="alert">
             <p className="state-box__title">Unable to load foods</p>
             <p className="state-box__desc">{error}</p>
+            <button type="button" className="page-btn" onClick={() => reloadFoods(true)}>
+              Retry
+            </button>
           </div>
         ) : pagedFoods.length === 0 ? (
           <div className="state-box">
@@ -173,15 +177,7 @@ function AdminFoodsPage() {
                       <td><strong>{f.name}</strong></td>
                       <td>{f.category}</td>
                       <td>
-                        <span
-                          className="macro-chip"
-                          style={{
-                            background: f.foodType === 'Vegetarian' ? 'var(--tp-coriander)' : 'var(--tp-chilli)',
-                            color: 'var(--tp-ink)',
-                          }}
-                        >
-                          {f.foodType}
-                        </span>
+                        <span className="macro-chip">{f.foodType}</span>
                       </td>
                       <td>{f.servingSize} {f.servingUnit}</td>
                       <td><strong>{f.calories} kcal</strong></td>

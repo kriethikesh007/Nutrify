@@ -4,6 +4,7 @@ import { getAllUsers } from '../../services/authService';
 import '../AppPages.css';
 
 const PAGE_SIZE = 10;
+const NAME_COLLATOR = new Intl.Collator(undefined, { sensitivity: 'base' });
 
 function AdminUsersPage() {
   const [users, setUsers] = useState([]);
@@ -55,7 +56,7 @@ function AdminUsersPage() {
     });
 
     return [...list].sort((a, b) => {
-      if (sortBy === 'name-asc') return (a.name || '').localeCompare(b.name || '');
+      if (sortBy === 'name-asc') return NAME_COLLATOR.compare(a.name || '', b.name || '');
       if (sortBy === 'age-asc') return (a.age || 0) - (b.age || 0);
       return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
     });
@@ -141,6 +142,9 @@ function AdminUsersPage() {
           <div className="state-box state-box--error" role="alert">
             <p className="state-box__title">Unable to load users</p>
             <p className="state-box__desc">{error}</p>
+            <button type="button" className="page-btn" onClick={loadUsers}>
+              Retry
+            </button>
           </div>
         ) : pagedUsers.length === 0 ? (
           <div className="state-box">

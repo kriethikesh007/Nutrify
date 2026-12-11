@@ -8,10 +8,16 @@
 
 .thali-scene__viewport {
   width: 100%;
+  min-width: 0;
   height: 360px;
   position: relative;
   cursor: grab;
   touch-action: pan-y;
+  overflow: hidden;
+}
+
+.thali-scene__viewport canvas {
+  max-width: 100% !important;
 }
 
 .thali-scene__viewport:active {

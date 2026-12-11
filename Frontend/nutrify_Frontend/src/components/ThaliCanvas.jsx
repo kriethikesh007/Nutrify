@@ -111,7 +111,7 @@ function DishWrapper({
         const t = elapsed / 0.65;
         const inv = 1 - t;
         const bounce = Math.abs(Math.sin(t * Math.PI * 2.2)) * inv * 0.32;
-        dropY = inv * inv * 2.2 + bounce;
+        dropY = inv * inv * 1.45 + bounce;
       } else {
         ref.current.visible = true;
         dropY = 0;
@@ -747,7 +747,7 @@ function ThaliCanvas({
       shadows
       dpr={[1, 2]}
       frameloop={inView ? 'always' : 'demand'}
-      camera={{ position: [0, 5.8, 7.6], fov: 36 }}
+      camera={{ position: [0, 6.2, 8.2], fov: 37 }}
       gl={{ antialias: true, alpha: true }}
     >
       <ambientLight intensity={0.5} />
